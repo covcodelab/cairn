@@ -33,7 +33,7 @@ from cairn.models import (
     utcnow,
 )
 from cairn.regime import active_basis
-from cairn.templating import format_date, templates
+from cairn.templating import format_date, templates, uk_local
 
 router = APIRouter()
 
@@ -522,7 +522,7 @@ def _download(session: Session, release_id: str, kind: str, media_type: str) -> 
         raise HTTPException(status_code=404)
     view = PUBLIC_VIEWS.get(release.view_key)
     stem = view.filename_stem if view else release.view_key
-    filename = f"{stem}-{release.released_at.date().isoformat()}.{kind}"
+    filename = f"{stem}-{uk_local(release.released_at).date().isoformat()}.{kind}"
     return Response(
         content=getattr(release, kind),
         media_type=media_type,
@@ -602,7 +602,7 @@ async def publication_release(
         )
     previous = _last_release(session, view.key)
     previous_rows = previous.changes.get("snapshot", {}) if previous else {}
-    today = utcnow().date()
+    today = uk_local(utcnow()).date()
     csv_text = render_csv(view, rows)
     release = PublicationRelease(
         view_key=view.key,
