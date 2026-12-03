@@ -59,12 +59,14 @@
     <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">{{ legend }}</legend>
     {% if hint %}<div class="govuk-hint" id="{{ name }}-hint">{{ hint }}</div>{% endif %}
     <div class="govuk-checkboxes" data-module="govuk-checkboxes">
-      {% for value, text in options %}
+      {% for opt in options %}{% set value = opt[0] %}{% set text = opt[1] %}{% set item_hint = opt[2] if opt|length > 2 else none %}
       <div class="govuk-checkboxes__item">
         <input class="govuk-checkboxes__input" id="{{ name }}-{{ value }}" name="{{ name }}" type="checkbox" value="{{ value }}"
           {{ 'checked' if value in checked else '' }}
-          {{ 'disabled' if value in disabled else '' }}>
+          {{ 'disabled' if value in disabled else '' }}
+          {% if item_hint %}aria-describedby="{{ name }}-{{ value }}-item-hint"{% endif %}>
         <label class="govuk-label govuk-checkboxes__label" for="{{ name }}-{{ value }}">{{ text }}</label>
+        {% if item_hint %}<div id="{{ name }}-{{ value }}-item-hint" class="govuk-hint govuk-checkboxes__hint">{{ item_hint }}</div>{% endif %}
       </div>
       {% if value in disabled %}
       <input type="hidden" name="{{ name }}" value="{{ value }}">

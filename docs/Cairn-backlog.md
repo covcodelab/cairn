@@ -34,6 +34,8 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
 
 **Addendum (2026-11-04, accessibility):** item 33 is done — every inline "Add" `<select>` in the junction editors (activity and asset detail pages) now has a visible GOV.UK label bound by `for`/`id`, with ids prefixed by junction kind so they stay unique when several sections render together. `tests/test_accessibility.py` parses rendered pages and fails the build if any `<select>` lacks a label or duplicates an id. Suite 471 passing.
 
+**Addendum (2026-12-03):** **setup screen module descriptions** — each "Modules to use" checkbox now has a plain-English label and its own hint saying what the module records (acronym labels expanded, e.g. "Data protection impact assessments (DPIA)"); the `checkboxes` macro takes an optional third tuple element as a per-item GOV.UK hint, wired via `aria-describedby`. Note: of the seven modules only `external_data` changes behaviour today (it gates rules 8–9); the others are stored on the profile but gate nothing, so the hints describe purpose, not visibility. Suite 472 passing.
+
 ## 2. Gaps to close before or during staging *(ordered by risk)*
 
 1. ~~**Session lifetime not enforced.**~~ **Done (2026-07-17):** idle timeout via rolling cookie `max_age` (`SESSION_IDLE_SECONDS`, default 60m); absolute lifetime via `auth_at` stamp checked in `current_user` (`SESSION_ABSOLUTE_SECONDS`, default 12h). Pre-existing sessions are invalidated on deploy (one-off re-login).

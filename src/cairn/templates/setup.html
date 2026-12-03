@@ -18,7 +18,7 @@
 
   {{ checkboxes("applicable_regimes", "Data protection regimes", regime_options, checked=["general"], disabled=["general"], hint="General always applies. Add Law enforcement if you process data for law enforcement purposes") }}
 
-  {{ checkboxes("active_modules", "Modules to use", module_options, checked=["complaints"], disabled=["complaints"], hint="Complaints is always on") }}
+  {{ checkboxes("active_modules", "Modules to use", module_options, checked=["complaints"], disabled=["complaints"], hint="Choose the supporting records you want to keep alongside your register") }}
 
   {{ checkbox("public_authority_guards", "Apply public authority checks", checked=true, hint="Sends legitimate interests (f) and recognised legitimate interest (ea) to the DPO for review on statutory work. Public authorities cannot use them for their official tasks") }}
 

@@ -13,13 +13,49 @@ from cairn.templating import templates
 router = APIRouter()
 
 ACTIVE_MODULE_OPTIONS = [
-    ("breach", "Breach"),
-    ("complaints", "Complaints"),
-    ("dpia", "DPIA"),
-    ("lia_rli", "LIA / RLI"),
-    ("contracts", "Contracts"),
-    ("assets", "Assets"),
-    ("external_data", "External data"),
+    (
+        "breach",
+        "Breaches",
+        "Log personal data breaches and record whether each one must be reported to the "
+        "Information Commission within 72 hours",
+    ),
+    (
+        "complaints",
+        "Complaints",
+        "Track data protection complaints against the statutory timescales, including "
+        "acknowledgement within 30 days. Always on, because controllers must have a "
+        "complaints process",
+    ),
+    (
+        "dpia",
+        "Data protection impact assessments (DPIA)",
+        "Record screening and full assessments for higher-risk processing, such as work "
+        "involving children or vulnerable adults",
+    ),
+    (
+        "lia_rli",
+        "Legitimate interests assessments (LIA / RLI)",
+        "Record the balancing test behind processing that relies on legitimate interests "
+        "or recognised legitimate interests",
+    ),
+    (
+        "contracts",
+        "Contracts and data sharing agreements",
+        "Record contracts with suppliers who process data for you, and agreements to "
+        "share data with other organisations",
+    ),
+    (
+        "assets",
+        "Information assets",
+        "Keep a register of the systems, files and records that hold your information, "
+        "with their owners and security measures",
+    ),
+    (
+        "external_data",
+        "External data",
+        "Record data you get from other organisations, such as partner or commercial "
+        "data sets. Switches on extra checks for privacy notices and automated decisions",
+    ),
 ]
 
 ORG_TYPE_LABELS = {
