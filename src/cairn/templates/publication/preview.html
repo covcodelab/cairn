@@ -5,7 +5,7 @@
 {{ error_summary(errors) }}
 <h1 class="govuk-heading-l">{{ view.title }}</h1>
 <p class="govuk-body">
-  {% if last_release %}Last released {{ last_release.released_at.strftime("%Y-%m-%d") }}.{% else %}Never released.{% endif %}
+  {% if last_release %}Last released {{ last_release.released_at | govuk_date }}.{% else %}Never released.{% endif %}
   {% if view.uses_decisions %}{{ withheld|length }} withheld, {{ undecided|length }} with no decision yet.{% endif %}
 </p>
 

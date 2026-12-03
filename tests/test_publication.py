@@ -1,6 +1,6 @@
 import csv
 import io
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from sqlalchemy import select
@@ -28,6 +28,7 @@ from cairn.publication import (
     PUBLIC_VIEWS,
     build_rows,
     changes,
+    format_date,
     render_csv,
     render_html,
     select_published,
@@ -35,6 +36,7 @@ from cairn.publication import (
     select_withheld,
     validate_decision,
 )
+from cairn.templating import format_datetime, uk_local
 from test_activities import _extract_csrf, _login, _user_id
 
 SECRETS = {
@@ -391,7 +393,7 @@ def test_downloads(pub):
     with Session(engine) as db:
         release = db.scalars(select(PublicationRelease)).one()
         release_id = release.id
-        stamp = release.released_at.date().isoformat()
+        stamp = uk_local(release.released_at).date().isoformat()
     csv_response = client.get(f"/publication/releases/{release_id}/csv")
     assert csv_response.status_code == 200
     assert csv_response.headers["content-type"].startswith("text/csv")
@@ -542,3 +544,41 @@ def test_review_page_links_publication(pub):
     client, engine = pub
     _login(client, engine, "Cara Curator")
     assert 'href="/publication"' in client.get("/review").text
+
+
+def test_release_dates_use_govuk_format(pub):
+    client, engine = pub
+    _make_asset(engine, "Alpha")
+    _login(client, engine, "Ada Approver")
+    _release(client)
+    with Session(engine) as s:
+        released = s.scalars(select(PublicationRelease)).one().released_at
+    long_date = format_date(released)
+    iso = uk_local(released).date().isoformat()
+    preview = client.get("/publication/iar").text
+    assert f"Last released {long_date}." in preview
+    assert iso not in preview
+    index = client.get("/publication").text
+    assert long_date in index
+    assert iso not in index
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (datetime(2026, 12, 3, 0, 0, tzinfo=UTC), "3 December 2026 at midnight"),
+        (datetime(2026, 12, 3, 0, 5, tzinfo=UTC), "3 December 2026 at 12:05am"),
+        (datetime(2026, 12, 3, 9, 30, tzinfo=UTC), "3 December 2026 at 9:30am"),
+        (datetime(2026, 12, 3, 12, 0, tzinfo=UTC), "3 December 2026 at midday"),
+        (datetime(2026, 12, 3, 14, 5, tzinfo=UTC), "3 December 2026 at 2:05pm"),
+        (datetime(2026, 7, 1, 23, 30, tzinfo=UTC), "2 July 2026 at 12:30am"),
+        (datetime(2026, 7, 1, 13, 0), "1 July 2026 at 2:00pm"),
+    ],
+)
+def test_format_datetime_is_uk_time_in_govuk_style(value, expected):
+    assert format_datetime(value) == expected
+
+
+def test_format_date_converts_datetimes_to_uk_date():
+    assert format_date(datetime(2026, 7, 1, 23, 30, tzinfo=UTC)) == "2 July 2026"
+    assert format_date(date(2026, 7, 1)) == "1 July 2026"

@@ -19,7 +19,7 @@
     {% for item in views %}
     <tr class="govuk-table__row">
       <td class="govuk-table__cell"><a class="govuk-link" href="/publication/{{ item.view.key }}">{{ item.view.title }}</a></td>
-      <td class="govuk-table__cell">{{ item.last.released_at.strftime("%Y-%m-%d") if item.last else "Never released" }}</td>
+      <td class="govuk-table__cell">{{ item.last.released_at | govuk_date if item.last else "Never released" }}</td>
       <td class="govuk-table__cell">{{ item.publish_count }}</td>
       <td class="govuk-table__cell">{{ item.withheld_count if item.view.uses_decisions else "Not applicable" }}</td>
       <td class="govuk-table__cell">{{ item.undecided_count if item.view.uses_decisions else "Not applicable" }}</td>
@@ -42,7 +42,7 @@
   <tbody class="govuk-table__body">
     {% for item in history %}
     <tr class="govuk-table__row">
-      <td class="govuk-table__cell">{{ item.release.released_at.strftime("%Y-%m-%d %H:%M") }}</td>
+      <td class="govuk-table__cell">{{ item.release.released_at | govuk_datetime }}</td>
       <td class="govuk-table__cell">{{ item.title }}</td>
       <td class="govuk-table__cell">{{ item.release.row_count }}</td>
       <td class="govuk-table__cell">{{ item.release.withheld_count }}</td>
