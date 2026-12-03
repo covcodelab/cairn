@@ -127,6 +127,44 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
     - **Reading complete (2026-12-03):** every page of the Commission's Part 3 transfers guide that bears on the record, the part 3 TRA template, DPA 2018 ss30, 72–78, 119A and Schedule 7, and DUAA 2025 Sch 9 para 33. An OSJA is not a TRA, though its findings can be evidence. Re-check the Commission's guide for any s119A Part 3 clauses before the slice is specified.
     - **DPO confirmed (2026-12-03): no Part 3 activity currently has an overseas supplier**, so this stays on the roadmap. Promote it before go-live if one appears, for example through a new or re-procured fire-safety enforcement or fire investigation system with overseas hosting or support.
 
+35. **No publication-safe views: Cairn's registers are publication-scheme material, but every export is internal** *(found 2026-12-03 from the ICO's definition document for joint authorities and boards, which covers fire and rescue authorities (v4, 29 Oct 2021), read against the s46 FOIA records management code (2021))*.
+
+    **What the publication scheme expects.** Under the model publication scheme, the ICO expects a fire and rescue authority to publish:
+    - Class 6, lists and registers: "Asset lists and information asset register… If you have prepared an information asset register, publish its contents."
+    - Class 3: "Data protection impact assessments (in full or summary format)… as appropriate and relevant".
+    - Class 5: "records retention, destruction and archive policies" and data protection policies.
+
+    A dataset requested under FOI must then be published, with updated versions, in a form "capable of re-use" (FOIA s19(2A); the s45 code recommends the Open Government Licence). The Art 30 register and the IAR are both datasets, so the first request for either makes it a standing publication.
+
+    **The gap.** Every Cairn export is an internal export:
+    - The IAR CSV (`src/cairn/assets.py`) writes every field: the named IAO and custodian, location, hosting country, classification, linked security measures and free-text notes. Publishing its "contents" as-is would name junior staff (FOI s40) and disclose security measures and system locations (the interests the s24, s31 and s38 exemptions protect).
+    - The Art 30/s61 exports carry named owners.
+    - The DPIA record has no public summary and no publication decision.
+
+    So someone meeting the scheme today would publish the internal CSV by hand, or redact it by hand each time.
+
+    **Proposed shape.** One publication layer, extending the existing principle that exports are a separate mapping layer, not a storage shape:
+    - **Public views** of the IAR, the register of processing activities, the DPIA list and a retention schedule.
+      - Each has a fixed allowlist of columns, never a blocklist: label, type, description, business function, whether personal data is held, retention, status.
+      - Security measures, location, hosting country, classification and notes are always excluded.
+      - Ownership is shown as a business function or role, not a named person.
+      - Approved records only, so drafts and proposals are never published.
+    - **A per-record "withhold from publication" flag with a reason**, the FOI exemption relied on, on activities, assets and DPIAs. The flag and every change to it are audited.
+    - **A DPIA `public_summary` field and a `publish` decision**, since the ICO accepts a summary in place of the full assessment.
+    - **A retention schedule view** generated from the retention rules (period, trigger, legal driver, disposal method). This is the Class 5 publication and the policy half of s46 code §2.3.1: authorities "must be able to explain why information is no longer held either by reference to a record of its destruction or by reference to the authority's policy". Destruction records are an operational log, so Cairn records only where that log is kept, an optional field on the retention rule, in keeping with the no-data-feeds principle and item 34's approach.
+    - **Each publication audited**, as `iar_exported` is today, with the view, the row count and the withheld count. That evidences what was published and when, if an FOI request or complaint follows.
+    - **Open Government Licence wording** on the public CSVs, plus a stable column order so updated versions stay comparable for re-use.
+
+    **Also noted, no change proposed:**
+    - The s46 code's definition of an information asset matches Cairn's IAR, and the code wants a designated, senior-enough manager and written rules on what to keep, which Cairn's IAO, review and retention model already evidences.
+    - The code's "engage the records manager before… procurement of IT systems" could become an asset intake question; that goes to Question Set v0.2 (item 24) if the pilot shows a need.
+    - The Environmental Information Regulations do not affect Cairn, which holds almost no environmental information.
+    - The ICO's 2026 FOI/EIR "consultation" was a user survey, closed 31 Jul 2026, with no new guidance yet.
+
+    **Before building:**
+    - Confirm the IG lead's view of which IAR columns the FRS will publish, and whether IAO names are published for senior roles only.
+    - Check the authority's current publication scheme entry for its IAR and DPIAs. Several FRSs already publish an IAR, and Cairn's public view should replace that manual publication, not duplicate it.
+
 ## 5. Standing assurance items (Phase 3, unchanged but restated)
 
 - **Penetration test** — now more urgent than when scoped: the attack surface grew (OIDC endpoints, intake forms).
@@ -143,7 +181,7 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
 | Before staging holds real data | 6 DPIA delta *(1, 3, 4 done 2026-07-17)* · 7 intake-question reseed check *(both question sets — 25 done 2026-07-30)* |
 | At first staging deployment | 5 Entra round-trip verification *(2 done 2026-07-17)* |
 | During pilot (as evidence arrives) | 8–14 |
-| Before go-live | Phase 3 items (§5) · 15 notifications *(33 unlabelled dropdowns done 2026-11-04)* |
+| Before go-live | Phase 3 items (§5) · 15 notifications · 35 publication-safe views (the IAR publication expectation applies once the register is real) *(33 unlabelled dropdowns done 2026-11-04)* |
 | Post go-live / roadmap | 16–24, 28–32, 34 *(26, 27 done 2026-07-30)* |
 
 ---
