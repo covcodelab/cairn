@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "macros.html" import error_summary %}
+{% block title %}{{ view.title }} - Publication{% endblock %}
+{% block content %}
+{{ error_summary(errors) }}
+<h1 class="govuk-heading-l">{{ view.title }}</h1>
+<p class="govuk-body">
+  {% if last_release %}Last released {{ last_release.released_at.strftime("%Y-%m-%d") }}.{% else %}Never released.{% endif %}
+  {{ withheld|length }} withheld, {{ undecided|length }} with no decision yet.
+</p>
+
+<h2 class="govuk-heading-m">Rows that would be published ({{ rows|length }})</h2>
+<table class="govuk-table">
+  <caption class="govuk-table__caption govuk-visually-hidden">Rows that would be published</caption>
+  <thead class="govuk-table__head">
+    <tr class="govuk-table__row">
+      {% for header in headers %}<th scope="col" class="govuk-table__header">{{ header }}</th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody class="govuk-table__body">
+    {% for row in rows %}
+    <tr class="govuk-table__row">
+      {% for cell in row %}<td class="govuk-table__cell">{{ cell }}</td>{% endfor %}
+    </tr>
+    {% else %}
+    <tr class="govuk-table__row"><td class="govuk-table__cell" colspan="{{ headers|length }}">No records are set to publish.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2 class="govuk-heading-m">Changes since the last release</h2>
+{% if not last_release %}
+<p class="govuk-body">There is no earlier release to compare with.</p>
+{% else %}
+<dl class="govuk-summary-list">
+  <div class="govuk-summary-list__row">
+    <dt class="govuk-summary-list__key">Added since the last release</dt>
+    <dd class="govuk-summary-list__value">{{ changes.added|join("; ") or "None" }}</dd>
+  </div>
+  <div class="govuk-summary-list__row">
+    <dt class="govuk-summary-list__key">Removed</dt>
+    <dd class="govuk-summary-list__value">{{ changes.removed|join("; ") or "None" }}</dd>
+  </div>
+  <div class="govuk-summary-list__row">
+    <dt class="govuk-summary-list__key">Changed</dt>
+    <dd class="govuk-summary-list__value">{{ changes.changed|join("; ") or "None" }}</dd>
+  </div>
+</dl>
+{% endif %}
+
+<h2 class="govuk-heading-m">Records with no decision yet ({{ undecided|length }})</h2>
+{% if undecided %}
+<form method="post" action="/publication/{{ view.key }}/decide">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="govuk-form-group">
+    <fieldset class="govuk-fieldset">
+      <legend class="govuk-fieldset__legend govuk-visually-hidden">Records to publish</legend>
+      <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
+        {% for record in undecided %}
+        <div class="govuk-checkboxes__item">
+          <input class="govuk-checkboxes__input" id="record-{{ record.id }}" name="record_id" type="checkbox" value="{{ record.id }}">
+          <label class="govuk-label govuk-checkboxes__label" for="record-{{ record.id }}">{{ record.label }}</label>
+          <div class="govuk-hint govuk-checkboxes__hint"><a class="govuk-link" href="/assets/{{ record.id }}">Open record</a></div>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+  </div>
+  <button type="submit" class="govuk-button govuk-button--secondary" data-module="govuk-button">Publish selected</button>
+</form>
+{% else %}
+<p class="govuk-body">Every eligible record has a decision.</p>
+{% endif %}
+
+{% if can_release %}
+<h2 class="govuk-heading-m">Approve a release</h2>
+<form method="post" action="/publication/{{ view.key }}/release">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="govuk-form-group">
+    <div class="govuk-checkboxes" data-module="govuk-checkboxes">
+      <div class="govuk-checkboxes__item">
+        <input class="govuk-checkboxes__input" id="confirm" name="confirm" type="checkbox" value="yes">
+        <label class="govuk-label govuk-checkboxes__label" for="confirm">{{ confirm_label }}</label>
+      </div>
+    </div>
+  </div>
+  <button type="submit" class="govuk-button" data-module="govuk-button">Approve release</button>
+</form>
+{% endif %}
+
+<p class="govuk-body"><a class="govuk-link" href="/publication">Back to Publication</a></p>
+{% endblock %}

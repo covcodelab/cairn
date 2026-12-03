@@ -260,3 +260,22 @@ class SecurityClassification(StrEnum):
     NOT_CLASSIFIED = "not_classified"
     OFFICIAL = "official"
     OFFICIAL_SENSITIVE = "official_sensitive"
+
+
+class PublicationDecision(StrEnum):
+    UNDECIDED = "undecided"
+    PUBLISH = "publish"
+    WITHHOLD = "withhold"
+
+
+class WithholdGround(StrEnum):
+    FOI_S24 = "foi_s24"
+    FOI_S31 = "foi_s31"
+    FOI_S38 = "foi_s38"
+    FOI_S40 = "foi_s40"
+    FOI_S43 = "foi_s43"
+    EIR_12_5_A = "eir_12_5_a"
+    EIR_12_5_B = "eir_12_5_b"
+    EIR_12_5_E = "eir_12_5_e"
+    EIR_13 = "eir_13"
+    OTHER = "other"

@@ -42,6 +42,7 @@ from cairn.models.enums import (
     LineageGranularity,
     OrgType,
     PersonalDataSource,
+    PublicationDecision,
     RecipientType,
     RecordStatus,
     Regime,
@@ -57,10 +58,12 @@ from cairn.models.enums import (
     SubProcessorAuthorisation,
     SupplierRole,
     WithdrawalStatus,
+    WithholdGround,
 )
 from cairn.models.history import AuditEvent, RecordVersion
 from cairn.models.imports import ImportBatch
 from cairn.models.intake import IntakeGap, IntakeQuestion, IntakeSubmission
+from cairn.models.publication import PublicationRelease
 from cairn.models.supporting import (
     DPIA,
     AppropriatePolicyDocument,
@@ -158,6 +161,8 @@ __all__ = [
     "PersonalDataSource",
     "PrivacyNotice",
     "ProcessingActivity",
+    "PublicationDecision",
+    "PublicationRelease",
     "Recipient",
     "RecipientType",
     "RecordStatus",
@@ -184,6 +189,7 @@ __all__ = [
     "TransferMechanism",
     "User",
     "WithdrawalStatus",
+    "WithholdGround",
     "activity_asset",
     "activity_contract",
     "activity_controller",
