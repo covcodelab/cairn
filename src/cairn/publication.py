@@ -33,7 +33,7 @@ from cairn.models import (
     utcnow,
 )
 from cairn.regime import active_basis
-from cairn.templating import templates
+from cairn.templating import format_date, templates
 
 router = APIRouter()
 
@@ -396,10 +396,6 @@ def render_csv(view: PublicView, rows: dict[str, list[str]]) -> str:
     writer.writerow([label for label, _ in view.columns])
     writer.writerows(rows.values())
     return buffer.getvalue()
-
-
-def format_date(value: date) -> str:
-    return f"{value.day} {value:%B %Y}"
 
 
 def render_html(view: PublicView, rows: dict[str, list[str]], published_on: date) -> str:

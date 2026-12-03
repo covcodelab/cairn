@@ -28,6 +28,7 @@ from cairn.publication import (
     PUBLIC_VIEWS,
     build_rows,
     changes,
+    format_date,
     render_csv,
     render_html,
     select_published,
@@ -542,3 +543,32 @@ def test_review_page_links_publication(pub):
     client, engine = pub
     _login(client, engine, "Cara Curator")
     assert 'href="/publication"' in client.get("/review").text
+
+
+def test_release_dates_use_govuk_format(pub):
+    client, engine = pub
+    _make_asset(engine, "Alpha")
+    _login(client, engine, "Ada Approver")
+    _release(client)
+    with Session(engine) as s:
+        released = s.scalars(select(PublicationRelease)).one().released_at
+    long_date = format_date(released.date())
+    iso = released.date().isoformat()
+    preview = client.get("/publication/iar").text
+    assert f"Last released {long_date}." in preview
+    assert iso not in preview
+    index = client.get("/publication").text
+    assert long_date in index
+    assert iso not in index
+
+
+@pytest.mark.parametrize(
+    ("hour", "minute", "expected"),
+    [(0, 5, "12:05am"), (9, 30, "9:30am"), (12, 0, "12:00pm"), (14, 5, "2:05pm")],
+)
+def test_format_datetime_uses_govuk_times(hour, minute, expected):
+    from datetime import datetime
+
+    from cairn.templating import format_datetime
+
+    assert format_datetime(datetime(2026, 12, 3, hour, minute)) == f"3 December 2026 at {expected}"
