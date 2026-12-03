@@ -158,8 +158,20 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
     **Also noted, no change proposed:**
     - The s46 code's definition of an information asset matches Cairn's IAR, and the code wants a designated, senior-enough manager and written rules on what to keep, which Cairn's IAO, review and retention model already evidences.
     - The code's "engage the records manager before… procurement of IT systems" could become an asset intake question; that goes to Question Set v0.2 (item 24) if the pilot shows a need.
-    - The Environmental Information Regulations do not affect Cairn, which holds almost no environmental information.
     - The ICO's 2026 FOI/EIR "consultation" was a user survey, closed 31 Jul 2026, with no new guidance yet.
+
+    **EIR support** *(added 2026-12-03; EIR 2004 regs 2, 4, 5 and 7 checked against the revised text on legislation.gov.uk)*. Cairn supports the register-shaped EIR duties, not request handling:
+    - **An environmental-information marker on information assets**, using the reg 2(1) definition: information on the state of the elements (air, water, soil, land), on factors such as emissions, noise and waste, on measures and policies affecting them, and on "the state of human health and safety". FRS examples include incident data on hazardous-materials releases, pollution and flooding, fleet and estates emissions, and environmental policies. The marker lets a request handler classify a request as EIR quickly and find where the information is held.
+    - **The reg 4 proactive-dissemination duty feeds this item's publication layer.** Reg 4(1) requires an authority to "progressively make the information available to the public by electronic means which are easily accessible" and to "take reasonable steps to organize the information… with a view to the active and systematic dissemination to the public". The public IAR view, filtered on the marker, gives the list of environmental datasets. Reg 4(3) excludes information the authority could refuse under reg 12, which is what the withhold flag (with its exception reason) already records. So this needs one column and one filter, not a feature.
+    - **Read access for FOI and EIR officers**, so they can use the register to find where information is held. The existing `viewer` role should cover this, which makes it a role-assignment step in the P1 checklist, not code.
+    - **The request-handling activity itself is processing to record.** Handling FOI, EIR and subject access requests processes requesters' personal data; the FRS pack already seeds the "FOI / SAR requesters" subject category. The pilot should confirm the activity is recorded.
+
+    **Decision: no request-casework module in Cairn, and no separate application for now** *(2026-12-03)*. Request handling is FOI, EIR and in practice SAR casework together, since whether a request is FOI or EIR is decided during handling and many are mixed. It is a different product from Cairn:
+    - It holds requesters' correspondence and the information disclosed.
+    - It is public-facing.
+    - It runs working-day clocks: reg 5(2) "no later than 20 working days", the reg 7 extension to 40 for complexity and volume, clarification pauses, fees and reconsideration.
+
+    Taking it into Cairn would break the boundary its DPIA, NFRs and security posture rest on. Complaints intake was kept off Cairn's surface for the same reason (Integration Architecture §3.2). The overlap between the two is reference data (where information is held, what is published), and a casework tool can consume that read-only through an export or the JSON API (item 18). Every authority subject to FOI already handles requests somewhere, so a build would compete with an existing process. Revisit a separate application, sharing Cairn's stack and sign-in but with its own database, only if the FRS has no adequate casework tool, procurement fails, and volumes and IG-team evidence show the need. Revisit a Cairn module only for a future sector pack where casework is the main need, and then as a sibling product, not a module.
 
     **Before building:**
     - Confirm the IG lead's view of which IAR columns the FRS will publish, and whether IAO names are published for senior roles only.
