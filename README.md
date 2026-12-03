@@ -6,6 +6,8 @@ Cairn manages a Record of Processing Activities (ROPA) and Information Asset Reg
 
 ![The dashboard as the DPO sees it: items needing attention, register overview by status, regime and business function, DUAA commencement, assurance and export coverage, information assets, complaints, overdue reviews and trials ending soon](docs/images/dashboard.png)
 
+![The publication preview for the information asset register as the DPO sees it: the rows that would be published, the changes since the last release, the record with no publication decision yet, and the confirmation to approve a release](docs/images/publication-preview.png)
+
 ## Quick start
 
 Requires [uv](https://docs.astral.sh/uv/). Python 3.14 is pinned in `.python-version`.
