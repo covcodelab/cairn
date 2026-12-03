@@ -49,6 +49,13 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
 
 Suite 533 passing.
 
+**Addendum (2026-12-03, release dates):** publication release dates and times are now shown in UK time and GOV.UK style. The `govuk_date` and `govuk_datetime` template filters in `src/cairn/templating.py` apply to three places:
+- the release preview's "Last released" line;
+- the Publication page's Last release column;
+- its release history.
+
+`released_at` is stored in UTC, so `uk_local()` converts it to Europe/London first; the release filename and the HTML's "Published on" date use the UK date too. Found by the first Claude PR review (#57). Suite 542 passing.
+
 ## 2. Gaps to close before or during staging *(ordered by risk)*
 
 1. ~~**Session lifetime not enforced.**~~ **Done (2026-07-17):** idle timeout via rolling cookie `max_age` (`SESSION_IDLE_SECONDS`, default 60m); absolute lifetime via `auth_at` stamp checked in `current_user` (`SESSION_ABSOLUTE_SECONDS`, default 12h). Pre-existing sessions are invalidated on deploy (one-off re-login).

@@ -81,7 +81,7 @@ A `PublicView` is a key, a title, a filename stem, an allowlist of `(label, extr
 There is no update or delete route.
 
 **Outputs:**
-- **CSV:** a clean header row and data only, so it stays machine-readable, with a stable column order. The filename carries the view and release date.
+- **CSV:** a clean header row and data only, so it stays machine-readable, with a stable column order. The filename carries the view and release date. **Revised 2026-12-03:** the release date in the filename, in the HTML's "Published on" line and on Cairn's own pages is the UK date (Europe/London), not the UTC date in which `released_at` is stored. Cairn's pages show it in GOV.UK style: "3 December 2026", and in the release history "3 December 2026 at 2:05pm", using "midday" and "midnight".
 - **HTML:** an accessible fragment for the website's CMS to style:
   - a heading, a "published on" date and a row count;
   - a table with a `<caption>` and `<th scope="col">`;
