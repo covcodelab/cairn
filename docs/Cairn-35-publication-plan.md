@@ -176,5 +176,4 @@ flowchart LR
 
 **Resolved 2026-12-03:** the `WithholdGround` labels and citations were checked against the revised FOIA 2000 (ss2, 24, 31, 38, 40, 43) and EIR 2004 (regs 12, 13). The check led to the note being required on every withhold.
 
-**Open:**
-- Confirm in P1 whether the FRS already publishes an IAR or DPIAs by hand. If it does, the first release replaces that page rather than adding a second one.
+**Closed 2026-12-03 (John):** the P1 check on existing hand publication does not apply. Cairn has no live use yet, so there is no existing published IAR or DPIA page for a first release to replace.
