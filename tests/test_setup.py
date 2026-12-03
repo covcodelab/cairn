@@ -24,6 +24,19 @@ def test_setup_form_renders(client):
     assert "Set up Cairn" in response.text
 
 
+def test_setup_module_checkboxes_have_hints(client):
+    from html import unescape
+
+    from cairn.setup import ACTIVE_MODULE_OPTIONS
+
+    text = unescape(client.get("/setup").text)
+    assert len(ACTIVE_MODULE_OPTIONS) == 7
+    for value, _label, hint in ACTIVE_MODULE_OPTIONS:
+        hint_id = f"active_modules-{value}-item-hint"
+        assert f'id="{hint_id}" class="govuk-hint govuk-checkboxes__hint">{hint}<' in text
+        assert f'aria-describedby="{hint_id}"' in text
+
+
 def test_setup_creates_profile_seeds_and_bootstrap_user(client, web_engine):
     get_response = client.get("/setup")
     token = _extract_csrf(get_response.text)
