@@ -24,6 +24,7 @@ from cairn.models import (
     PersonalDataCategory,
     PrivacyNotice,
     ProcessingActivity,
+    PublicationDecision,
     Recipient,
     Regime,
     ResidualRisk,
@@ -37,6 +38,7 @@ from cairn.models import (
     TransferMechanism,
     User,
 )
+from cairn.publication import publication_context
 from cairn.regime import active_basis
 from cairn.rules import APPROPRIATE_SAFEGUARDS_MECHANISMS
 from cairn.templating import templates
@@ -127,6 +129,7 @@ def _new_dpia_values() -> dict:
         "dpo_advice": "",
         "sign_off_by": "",
         "review_date": "",
+        "public_summary": "",
     }
 
 
@@ -141,6 +144,7 @@ def _dpia_to_values(dpia: DPIAModel) -> dict:
         "dpo_advice": dpia.dpo_advice or "",
         "sign_off_by": dpia.sign_off_by or "",
         "review_date": dpia.review_date.isoformat() if dpia.review_date else "",
+        "public_summary": dpia.public_summary or "",
     }
 
 
@@ -155,6 +159,7 @@ def _parse_dpia_form(form) -> dict:
         "dpo_advice": form.get("dpo_advice", "").strip(),
         "sign_off_by": form.get("sign_off_by", ""),
         "review_date": form.get("review_date", ""),
+        "public_summary": form.get("public_summary", "").strip(),
     }
 
 
@@ -172,9 +177,7 @@ def _validate_dpia(session: Session, values: dict) -> list[dict]:
     if values["sign_off_by"]:
         sign_off_user = session.get(User, values["sign_off_by"])
         if sign_off_user is None or sign_off_user.role != Role.APPROVER_DPO:
-            errors.append(
-                {"field": "sign_off_by", "message": "Select a valid approver_dpo user"}
-            )
+            errors.append({"field": "sign_off_by", "message": "Select a valid approver_dpo user"})
     if values["review_date"] and not _valid_date(values["review_date"]):
         errors.append({"field": "review_date", "message": "Enter a valid date"})
     return errors
@@ -190,6 +193,7 @@ def _apply_dpia_values(dpia: DPIAModel, values: dict) -> None:
     dpia.dpo_advice = values["dpo_advice"] or None
     dpia.sign_off_by = values["sign_off_by"] or None
     dpia.review_date = date.fromisoformat(values["review_date"]) if values["review_date"] else None
+    dpia.public_summary = values["public_summary"] or None
 
 
 def _dpia_form_context(
@@ -319,6 +323,16 @@ async def dpia_update(
     verify_csrf(request, form.get("csrf_token"))
     values = _parse_dpia_form(form)
     errors = _validate_dpia(session, values)
+    if dpia.publication_decision == PublicationDecision.PUBLISH and not values["public_summary"]:
+        errors.append(
+            {
+                "field": "public_summary",
+                "message": (
+                    "This DPIA is set to be published. "
+                    "Keep a public summary, or change its publication decision first"
+                ),
+            }
+        )
     if errors:
         context = _dpia_form_context(
             activity,
@@ -1293,7 +1307,13 @@ def _retention_suggestions(activity: ProcessingActivity, rule_labels: dict[str, 
     return suggestions
 
 
-def register_detail_context(session: Session, activity: ProcessingActivity, user: User) -> dict:
+def register_detail_context(
+    session: Session,
+    activity: ProcessingActivity,
+    user: User,
+    dpia_publications: dict | None = None,
+) -> dict:
+    dpia_publications = dpia_publications or {}
     can_author = user.role in (Role.CURATOR, Role.APPROVER_DPO)
     show_adm = (
         activity.external_data_use_mode != ExternalDataUseMode.NONE
@@ -1328,6 +1348,7 @@ def register_detail_context(session: Session, activity: ProcessingActivity, user
             {
                 "dpia": dpia,
                 "sign_off_label": user_labels.get(dpia.sign_off_by, "") if dpia.sign_off_by else "",
+                "publication": dpia_publications.get(dpia.id) or publication_context(dpia),
             }
             for dpia in activity.dpias
         ],

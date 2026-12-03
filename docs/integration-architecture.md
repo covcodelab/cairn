@@ -27,6 +27,7 @@ Three rules apply to every interface, present or future:
 | 6 | Questionnaire ingestion | inbound | **In-app intake wizard** (primary — the question set is seeded configuration; each run creates a draft activity with junction links, vocabulary proposals and "don't know" gap records worked through at `/intake/gaps`); **mapped CSV import** retained for bulk/offline capture | direct form integration if volume justifies it | 2d |
 | 7 | ICO / assurance exports | outbound | On-demand generated files (CSV/XLSX) from the mapping layer — Art 30(1), Art 30(2), s61, combined views | PDF rendering; read-only JSON API for BI tooling | 2e |
 | 8 | Notifications (overdue review, trial expiry, complaint acknowledgement due) | outbound | Estate SMTP relay; email is advisory — the dashboard is authoritative | Teams/webhook connector | 2e |
+| 10 | Publication-scheme outputs *(Revised 2026-12-03)* | outbound, human-published | DPO-approved **publication releases** of allowlisted public views (IAR, environmental-information register, register of processing, DPIA summaries, retention schedule) as CSV plus accessible HTML. The web team downloads and publishes them; Cairn serves no public pages (`Cairn-35-publication-plan.md`, Spec §10.4) | — | done (35) |
 | 9 | ROPA migration (Phase 4) | one-off inbound | Spreadsheet → mapped import through #6's CSV path; reconciliation against audit-derived records (Project Plan v0.2 Phase 4) | — | Phase 4 |
 
 ## 3. The two integrations that need design care

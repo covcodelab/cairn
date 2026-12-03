@@ -25,6 +25,7 @@ from cairn.models.vocab import (
     LawfulBasisGeneral,
     LawfulBasisLE,
     LegalEntity,
+    PublishableMixin,
     Recipient,
     Schedule1Condition,
     Schedule8Condition,
@@ -126,7 +127,7 @@ class Transfer(AuditedBase):
     third_country: Mapped[ThirdCountry] = relationship()
 
 
-class DPIA(AuditedBase):
+class DPIA(PublishableMixin, AuditedBase):
     __tablename__ = "dpia"
 
     activity_id: Mapped[str] = mapped_column(ForeignKey("processing_activity.id"))
@@ -139,6 +140,7 @@ class DPIA(AuditedBase):
     dpo_advice: Mapped[str | None] = mapped_column(Text)
     sign_off_by: Mapped[str | None] = mapped_column(ForeignKey("user.id"))
     review_date: Mapped[date | None]
+    public_summary: Mapped[str | None] = mapped_column(Text)
 
     activity: Mapped[ProcessingActivity] = relationship(back_populates="dpias")
 

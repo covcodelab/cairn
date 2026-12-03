@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "publication/_form.html" import publication_section %}
 {% block title %}{{ asset.label }}{% endblock %}
 {% block content %}
 <h1 class="govuk-heading-l">{{ asset.label }}</h1>
@@ -92,6 +93,9 @@
   </div>
   {% endfor %}
 </dl>
+
+<h2 class="govuk-heading-m">Publication</h2>
+{{ publication_section(publication, "/assets/" ~ asset.id ~ "/publication", can_edit, csrf_token) }}
 
 <h2 class="govuk-heading-m">Security measures</h2>
 <table class="govuk-table">

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "macros.html" import select, text_input %}
 {% from "activities/_junction_macros.html" import simple_junction_section, data_categories_section %}
+{% from "publication/_form.html" import publication_section %}
 {% block title %}{{ activity.name }}{% endblock %}
 {% block content %}
 <h1 class="govuk-heading-l">{{ activity.name }}</h1>
@@ -125,6 +126,9 @@
 {% include "activities/_basis_section.html" %}
 
 {% include "activities/_registers_section.html" %}
+
+<h2 class="govuk-heading-m">Publication</h2>
+{{ publication_section(publication, "/activities/" ~ activity.id ~ "/publication", can_decide_publication, csrf_token) }}
 
 {% include "activities/_findings_section.html" %}
 

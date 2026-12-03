@@ -41,8 +41,16 @@ from cairn.models import (
     Role,
     User,
 )
+from cairn.publication import (
+    dpia_decision_errors,
+    parse_decision_form,
+    publication_context,
+    require_publication_user,
+    save_decision,
+    validate_decision,
+)
 from cairn.regime import override_activity_regime, resolve_regime
-from cairn.registers import register_detail_context
+from cairn.registers import _get_dpia_or_404, register_detail_context
 from cairn.rules import Severity, evaluate
 from cairn.templating import templates
 
@@ -518,6 +526,8 @@ def _render_detail(
     *,
     error: str | None = None,
     status_code: int = 200,
+    publication: dict | None = None,
+    dpia_publications: dict | None = None,
 ):
     profile = _get_profile(session)
     versions = session.scalars(
@@ -550,6 +560,8 @@ def _render_detail(
         "users_by_id": users_by_id,
         "can_edit": _can_edit_activity(user, activity),
         "can_activate": user.role == Role.APPROVER_DPO,
+        "can_decide_publication": user.role in (Role.CURATOR, Role.APPROVER_DPO),
+        "publication": publication or publication_context(activity),
         "can_override_regime": user.role == Role.APPROVER_DPO,
         "csrf_token": get_csrf_token(request),
         "add_labels": ADD_LABELS,
@@ -559,7 +571,7 @@ def _render_detail(
         **_findings_context(activity, profile),
         **_junction_context(session, activity),
         **basis_detail_context(session, activity, user),
-        **register_detail_context(session, activity, user),
+        **register_detail_context(session, activity, user, dpia_publications),
     }
     return templates.TemplateResponse(
         request, "activities/detail.html", context, status_code=status_code
@@ -711,6 +723,60 @@ def activity_detail(
 ):
     activity = _get_activity(session, activity_id)
     return _render_detail(request, session, activity, user)
+
+
+@router.post("/activities/{activity_id}/publication")
+async def decide_activity_publication(
+    activity_id: str,
+    request: Request,
+    user: User = Depends(require_publication_user),
+    session: Session = Depends(get_session),
+):
+    activity = _get_activity(session, activity_id)
+    form = await request.form()
+    verify_csrf(request, form.get("csrf_token"))
+    values = parse_decision_form(form)
+    errors = validate_decision(
+        values["publication_decision"], values["withhold_ground"], values["publication_note"]
+    )
+    if errors:
+        return _render_detail(
+            request,
+            session,
+            activity,
+            user,
+            status_code=422,
+            publication=publication_context(activity, values, errors),
+        )
+    save_decision(session, user, activity, values)
+    return RedirectResponse(f"/activities/{activity.id}", status_code=302)
+
+
+@router.post("/activities/{activity_id}/dpias/{dpia_id}/publication")
+async def decide_dpia_publication(
+    activity_id: str,
+    dpia_id: str,
+    request: Request,
+    user: User = Depends(require_publication_user),
+    session: Session = Depends(get_session),
+):
+    activity = _get_activity(session, activity_id)
+    dpia = _get_dpia_or_404(session, activity, dpia_id)
+    form = await request.form()
+    verify_csrf(request, form.get("csrf_token"))
+    values = parse_decision_form(form)
+    errors = dpia_decision_errors(dpia, values)
+    if errors:
+        return _render_detail(
+            request,
+            session,
+            activity,
+            user,
+            status_code=422,
+            dpia_publications={dpia.id: publication_context(dpia, values, errors)},
+        )
+    save_decision(session, user, dpia, values)
+    return RedirectResponse(f"/activities/{activity.id}", status_code=302)
 
 
 @router.get("/activities/{activity_id}/edit")

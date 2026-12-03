@@ -68,3 +68,7 @@ def test_only_current_item_is_active():
     items = nav_items("/register", Role.APPROVER_DPO)
     active = [item.label for item in items if item.active]
     assert active == ["Registers"]
+
+
+def test_publication_path_activates_review():
+    assert _active_label("/publication/iar", Role.APPROVER_DPO) == "Review"

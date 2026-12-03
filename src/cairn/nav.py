@@ -45,7 +45,7 @@ _SECTIONS: tuple[_Section, ...] = (
         "Review",
         "/review",
         frozenset({Role.CURATOR, Role.APPROVER_DPO}),
-        ("/review", "/intake/gaps", "/vocabularies", "/complaints"),
+        ("/review", "/intake/gaps", "/vocabularies", "/complaints", "/publication"),
     ),
     _Section(
         "Manage",

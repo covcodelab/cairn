@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Publication{% endblock %}
+{% block content %}
+<h1 class="govuk-heading-l">Publication</h1>
+<p class="govuk-body">Decide what to publish and approve releases of the public registers. A record with no decision is never published.</p>
+
+<table class="govuk-table">
+  <caption class="govuk-table__caption govuk-table__caption--m">Public registers</caption>
+  <thead class="govuk-table__head">
+    <tr class="govuk-table__row">
+      <th scope="col" class="govuk-table__header">Register</th>
+      <th scope="col" class="govuk-table__header">Last release</th>
+      <th scope="col" class="govuk-table__header">To publish</th>
+      <th scope="col" class="govuk-table__header">Withheld</th>
+      <th scope="col" class="govuk-table__header">No decision yet</th>
+    </tr>
+  </thead>
+  <tbody class="govuk-table__body">
+    {% for item in views %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell"><a class="govuk-link" href="/publication/{{ item.view.key }}">{{ item.view.title }}</a></td>
+      <td class="govuk-table__cell">{{ item.last.released_at.strftime("%Y-%m-%d") if item.last else "Never released" }}</td>
+      <td class="govuk-table__cell">{{ item.publish_count }}</td>
+      <td class="govuk-table__cell">{{ item.withheld_count if item.view.uses_decisions else "Not applicable" }}</td>
+      <td class="govuk-table__cell">{{ item.undecided_count if item.view.uses_decisions else "Not applicable" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<table class="govuk-table">
+  <caption class="govuk-table__caption govuk-table__caption--m">Release history</caption>
+  <thead class="govuk-table__head">
+    <tr class="govuk-table__row">
+      <th scope="col" class="govuk-table__header">Released</th>
+      <th scope="col" class="govuk-table__header">Register</th>
+      <th scope="col" class="govuk-table__header">Rows</th>
+      <th scope="col" class="govuk-table__header">Withheld</th>
+      <th scope="col" class="govuk-table__header">Downloads</th>
+    </tr>
+  </thead>
+  <tbody class="govuk-table__body">
+    {% for item in history %}
+    <tr class="govuk-table__row">
+      <td class="govuk-table__cell">{{ item.release.released_at.strftime("%Y-%m-%d %H:%M") }}</td>
+      <td class="govuk-table__cell">{{ item.title }}</td>
+      <td class="govuk-table__cell">{{ item.release.row_count }}</td>
+      <td class="govuk-table__cell">{{ item.release.withheld_count }}</td>
+      <td class="govuk-table__cell">
+        <a class="govuk-link" href="/publication/releases/{{ item.release.id }}/csv">CSV</a>
+        <a class="govuk-link" href="/publication/releases/{{ item.release.id }}/html">HTML</a>
+      </td>
+    </tr>
+    {% else %}
+    <tr class="govuk-table__row"><td class="govuk-table__cell" colspan="5">No releases yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

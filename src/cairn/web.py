@@ -20,6 +20,7 @@ from cairn.imports import router as imports_router
 from cairn.intake import router as intake_router
 from cairn.logs import configure_logging
 from cairn.oidc import router as oidc_router
+from cairn.publication import router as publication_router
 from cairn.regime_policy import router as regime_policy_router
 from cairn.registers import router as registers_router
 from cairn.settings import get_settings
@@ -117,6 +118,7 @@ def create_app() -> FastAPI:
     app.include_router(intake_router)
     app.include_router(users_router)
     app.include_router(complaints_router)
+    app.include_router(publication_router)
 
     return app
 

@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import Column, ForeignKey, Table, Text
+from sqlalchemy import Column, ForeignKey, Table, Text, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from cairn.models.base import AuditedBase, Base
@@ -11,16 +11,27 @@ from cairn.models.enums import (
     EntryStatus,
     LEClassification,
     LegalEntityRoleType,
+    PublicationDecision,
     RecipientType,
     SecurityClassification,
     SecurityMeasureCategory,
     SourceSpecialCategory,
     SupplierRole,
+    WithholdGround,
 )
 
 
 class ProposableMixin:
     entry_status: Mapped[EntryStatus] = mapped_column(default=EntryStatus.APPROVED)
+
+
+class PublishableMixin:
+    publication_decision: Mapped[PublicationDecision] = mapped_column(
+        default=PublicationDecision.UNDECIDED,
+        server_default=PublicationDecision.UNDECIDED.name,
+    )
+    withhold_ground: Mapped[WithholdGround | None]
+    publication_note: Mapped[str | None] = mapped_column(Text)
 
 
 class LegalEntity(ProposableMixin, AuditedBase):
@@ -117,6 +128,7 @@ class RetentionRule(ProposableMixin, AuditedBase):
     trigger: Mapped[str]
     legal_driver: Mapped[str | None] = mapped_column(Text)
     disposal_method: Mapped[str | None]
+    disposal_record_location: Mapped[str | None]
 
 
 asset_securitymeasure = Table(
@@ -134,7 +146,7 @@ asset_businessfunction = Table(
 )
 
 
-class InformationAsset(ProposableMixin, AuditedBase):
+class InformationAsset(ProposableMixin, PublishableMixin, AuditedBase):
     __tablename__ = "information_asset"
 
     label: Mapped[str]
@@ -154,6 +166,9 @@ class InformationAsset(ProposableMixin, AuditedBase):
     hosting_country: Mapped[str | None]
     default_retention_id: Mapped[str | None] = mapped_column(ForeignKey("retention_rule.id"))
     s62_logging_in_scope: Mapped[bool] = mapped_column(default=False)
+    holds_environmental_information: Mapped[bool] = mapped_column(
+        default=False, server_default=false()
+    )
     notes: Mapped[str | None] = mapped_column(Text)
 
     security_measures: Mapped[list[SecurityMeasure]] = relationship(
@@ -163,6 +178,7 @@ class InformationAsset(ProposableMixin, AuditedBase):
         secondary=asset_businessfunction
     )
     supplier: Mapped[LegalEntity | None] = relationship()
+    default_retention: Mapped[RetentionRule | None] = relationship()
 
 
 class ThirdCountry(AuditedBase):

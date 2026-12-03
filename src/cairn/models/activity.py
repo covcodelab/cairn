@@ -23,6 +23,7 @@ from cairn.models.vocab import (
     InformationAsset,
     LegalEntity,
     PersonalDataCategory,
+    PublishableMixin,
     Recipient,
     RetentionRule,
     SecurityMeasure,
@@ -88,7 +89,7 @@ activity_controller = Table(
 )
 
 
-class ProcessingActivity(AuditedBase):
+class ProcessingActivity(PublishableMixin, AuditedBase):
     __tablename__ = "processing_activity"
 
     name: Mapped[str]

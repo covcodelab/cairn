@@ -1,0 +1,68 @@
+{% macro publication_section(publication, action, can_edit, csrf_token, prefix="") %}
+{% set errors = publication.errors %}
+{% set error_map = publication.error_map %}
+{% if errors %}
+<div class="govuk-error-summary" data-module="govuk-error-summary">
+  <div role="alert">
+    <h2 class="govuk-error-summary__title">There is a problem</h2>
+    <div class="govuk-error-summary__body">
+      <ul class="govuk-list govuk-error-summary__list">
+        {% for error in errors %}
+        <li><a href="#{{ prefix }}{{ error.field }}">{{ error.message }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endif %}
+<dl class="govuk-summary-list">
+  <div class="govuk-summary-list__row">
+    <dt class="govuk-summary-list__key">Decision</dt>
+    <dd class="govuk-summary-list__value">{{ publication.decision_label }}</dd>
+  </div>
+  <div class="govuk-summary-list__row">
+    <dt class="govuk-summary-list__key">Ground for withholding</dt>
+    <dd class="govuk-summary-list__value">{{ publication.ground_label }}</dd>
+  </div>
+  <div class="govuk-summary-list__row">
+    <dt class="govuk-summary-list__key">Note</dt>
+    <dd class="govuk-summary-list__value cairn-preserve-lines">{{ publication.note }}</dd>
+  </div>
+</dl>
+{% if can_edit %}
+<form method="post" action="{{ action }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="govuk-form-group{{ ' govuk-form-group--error' if error_map.publication_decision }}">
+    <fieldset class="govuk-fieldset">
+      <legend class="govuk-fieldset__legend govuk-fieldset__legend--s">Publication decision</legend>
+      {% if error_map.publication_decision %}<p class="govuk-error-message" id="{{ prefix }}publication_decision"><span class="govuk-visually-hidden">Error:</span> {{ error_map.publication_decision }}</p>{% endif %}
+      <div class="govuk-radios govuk-radios--small" data-module="govuk-radios">
+        {% for value, text in publication.decision_options %}
+        <div class="govuk-radios__item">
+          <input class="govuk-radios__input" id="{{ prefix }}publication_decision-{{ value }}" name="publication_decision" type="radio" value="{{ value }}"{{ ' checked' if value == publication.values.publication_decision }}>
+          <label class="govuk-label govuk-radios__label" for="{{ prefix }}publication_decision-{{ value }}">{{ text }}</label>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+  </div>
+  <div class="govuk-form-group{{ ' govuk-form-group--error' if error_map.withhold_ground }}">
+    <label class="govuk-label" for="{{ prefix }}withhold_ground">Ground for withholding</label>
+    <div class="govuk-hint" id="{{ prefix }}withhold_ground-hint">Only needed when withholding</div>
+    {% if error_map.withhold_ground %}<p class="govuk-error-message"><span class="govuk-visually-hidden">Error:</span> {{ error_map.withhold_ground }}</p>{% endif %}
+    <select class="govuk-select" id="{{ prefix }}withhold_ground" name="withhold_ground" aria-describedby="{{ prefix }}withhold_ground-hint">
+      {% for value, text in publication.ground_options %}
+      <option value="{{ value }}"{{ ' selected' if value == publication.values.withhold_ground }}>{{ text }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="govuk-form-group{{ ' govuk-form-group--error' if error_map.publication_note }}">
+    <label class="govuk-label" for="{{ prefix }}publication_note">Publication note</label>
+    <div class="govuk-hint" id="{{ prefix }}publication_note-hint">Required when withholding: why the ground applies and, for a qualified exemption or an EIR exception, how the public interest balance came out</div>
+    {% if error_map.publication_note %}<p class="govuk-error-message"><span class="govuk-visually-hidden">Error:</span> {{ error_map.publication_note }}</p>{% endif %}
+    <textarea class="govuk-textarea" id="{{ prefix }}publication_note" name="publication_note" rows="3" aria-describedby="{{ prefix }}publication_note-hint">{{ publication.values.publication_note }}</textarea>
+  </div>
+  <button type="submit" class="govuk-button govuk-button--secondary" data-module="govuk-button">Save publication decision</button>
+</form>
+{% endif %}
+{% endmacro %}

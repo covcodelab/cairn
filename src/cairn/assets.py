@@ -32,6 +32,12 @@ from cairn.models import (
     SecurityMeasure,
     User,
 )
+from cairn.publication import (
+    parse_decision_form,
+    publication_context,
+    save_decision,
+    validate_decision,
+)
 from cairn.regime import resolve_regime
 from cairn.rules import Severity, evaluate_asset
 from cairn.templating import templates
@@ -105,6 +111,14 @@ ASSET_FIELDS: list[AssetField] = [
         hint=(
             "Law enforcement processing only. Tick if the asset must log who "
             "accessed or disclosed records (DPA 2018 s62)"
+        ),
+    ),
+    AssetField(
+        "holds_environmental_information", "Holds environmental information", "bool",
+        hint=(
+            "Information about the environment, such as air, water, land, emissions, noise, "
+            "waste, or policies and incidents affecting them "
+            "(Environmental Information Regulations 2004, reg 2)"
         ),
     ),
     AssetField("notes", "Notes", "textarea"),
@@ -665,14 +679,14 @@ async def create_asset(
     return RedirectResponse(f"/assets/{asset.id}", status_code=302)
 
 
-@router.get("/assets/{asset_id}")
-def asset_detail(
-    asset_id: str,
+def _detail_context(
     request: Request,
-    user: User = Depends(current_user),
-    session: Session = Depends(get_session),
-):
-    asset = _get_asset(session, asset_id)
+    session: Session,
+    user: User,
+    asset: InformationAsset,
+    publication_values: dict | None = None,
+    publication_errors: list[dict] | None = None,
+) -> dict:
     linked_activities = _linked_activities(session, asset)
     linked_measure_ids = {m.id for m in asset.security_measures}
     available_measures = session.scalars(
@@ -680,7 +694,7 @@ def asset_detail(
         .where(SecurityMeasure.entry_status != EntryStatus.REJECTED)
         .order_by(SecurityMeasure.label)
     ).all()
-    context = {
+    return {
         "user": user,
         "asset": asset,
         "can_edit": user.role in (Role.CURATOR, Role.APPROVER_DPO),
@@ -694,9 +708,44 @@ def asset_detail(
         ],
         "gap_flags": _gap_flags(asset, len(linked_activities), date.today()),
         "intake": _intake_context(session, asset),
+        "publication": publication_context(asset, publication_values, publication_errors),
         "csrf_token": get_csrf_token(request),
     }
-    return templates.TemplateResponse(request, "assets/detail.html", context)
+
+
+@router.get("/assets/{asset_id}")
+def asset_detail(
+    asset_id: str,
+    request: Request,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+):
+    asset = _get_asset(session, asset_id)
+    return templates.TemplateResponse(
+        request, "assets/detail.html", _detail_context(request, session, user, asset)
+    )
+
+
+@router.post("/assets/{asset_id}/publication")
+async def decide_publication(
+    asset_id: str,
+    request: Request,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+):
+    asset = _get_asset(session, asset_id)
+    _require_editor(user)
+    form = await request.form()
+    verify_csrf(request, form.get("csrf_token"))
+    values = parse_decision_form(form)
+    errors = validate_decision(
+        values["publication_decision"], values["withhold_ground"], values["publication_note"]
+    )
+    if errors:
+        context = _detail_context(request, session, user, asset, values, errors)
+        return templates.TemplateResponse(request, "assets/detail.html", context, status_code=422)
+    save_decision(session, user, asset, values)
+    return RedirectResponse(f"/assets/{asset.id}", status_code=302)
 
 
 @router.get("/assets/{asset_id}/edit")
