@@ -128,6 +128,7 @@ class RetentionRule(ProposableMixin, AuditedBase):
     trigger: Mapped[str]
     legal_driver: Mapped[str | None] = mapped_column(Text)
     disposal_method: Mapped[str | None]
+    disposal_record_location: Mapped[str | None]
 
 
 asset_securitymeasure = Table(

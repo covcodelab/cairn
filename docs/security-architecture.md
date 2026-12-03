@@ -32,6 +32,10 @@ Roles are assigned from **IdP group claims** at login (group→role mapping is O
 | Change Regime Policy / regime override | — | — | ✓ | — |
 | Approve trial → live (rule 14) | — | — | ✓ | — |
 | Manage users/role mapping, Organisation Profile | — | — | ✓ | — |
+| Set publication decisions (publish/withhold) *(Revised 2026-12-03)* | — | ✓ | ✓ | — |
+| Approve a publication release *(Revised 2026-12-03)* | — | — | ✓ | — |
+
+**Revised 2026-12-03 (slice 35):** publication follows the same split: curators decide what may be published, and only the DPO approves a release. Public views are column allowlists, so a security measure, location or named person cannot reach a published file even if a record is set to publish. Cairn produces the files but serves no public pages.
 
 Separation of duties is preserved from Plan §5.1: **curators cannot sign off** — authoring/curation and approval are different roles by design. The regime switch and trial gates sit with `approver_dpo` because both are significant accountability decisions (Plan §1.6a, rule 14).
 

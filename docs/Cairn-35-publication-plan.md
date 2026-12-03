@@ -1,6 +1,10 @@
 # Cairn — Slice 35 Plan: Publication Releases
 
-**Status:** v0.1 — planned 2026-12-03, building. Closes backlog item 35 when all three sub-slices (§5) are on `main`.
+**Status:** v0.1. **Built 2026-12-03 (35a–35c on `feat/35-publication`), closing backlog item 35.** As built, the plan differs in four ways:
+- The release `changes` JSON also stores the row snapshot keyed by record, so the next release can be compared with it.
+- `PublicView` gained `record_label`, `record_url`, `publish_blocker` and `uses_decisions`.
+- A DPIA already set to publish cannot have its public summary cleared.
+- The withhold fields are always visible, because there is no GOV.UK conditional reveal in the codebase.
 **Derives from:** backlog item 35, which comes from the ICO's definition document for joint authorities and boards (fire and rescue authorities), v4, 29 Oct 2021, read against the s46 FOIA records management code (2021) and EIR 2004 regs 2, 4, 5 and 7 (checked against the revised text). It follows the principle that exports are a separate mapping layer (Spec §10). Its decisions were made with John on 2026-12-03 (§7).
 **What 35 delivers:** a way to publish Cairn's registers under the publication scheme without exposing what must not be published. Each publication is a **DPO-approved release**: an immutable, dated snapshot of a public view, produced as a CSV for re-use and an accessible HTML page for the website. Every record carries an explicit publish-or-withhold decision, and a record nobody has decided on is never published.
 

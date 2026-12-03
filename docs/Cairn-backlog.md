@@ -36,6 +36,19 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
 
 **Addendum (2026-12-03):** **setup screen module descriptions** — each "Modules to use" checkbox now has a plain-English label and its own hint saying what the module records (acronym labels expanded, e.g. "Data protection impact assessments (DPIA)"); the `checkboxes` macro takes an optional third tuple element as a per-item GOV.UK hint, wired via `aria-describedby`. Note: of the seven modules only `external_data` changes behaviour today (it gates rules 8–9); the others are stored on the profile but gate nothing, so the hints describe purpose, not visibility. Suite 472 passing.
 
+**Addendum (2026-12-03, publication):** **slice 35 is built, closing item 35.** Cairn's registers can now be published under the FOIA model publication scheme and EIR reg 4 without exposing what must not be published (`Cairn-35-publication-plan.md`).
+- **Decisions on each record.** Information assets, activities and DPIAs carry a publish or withhold decision. A withhold requires a FOIA or EIR ground and a note evidencing the public interest balance. Undecided records are never published.
+- **Five public views**, each a fixed column allowlist with ownership shown only as the business function:
+  - the IAR;
+  - the environmental-information register (new `holds_environmental_information` asset field);
+  - the register of processing activities;
+  - DPIA summaries (new `public_summary`, required to publish);
+  - the retention schedule (new internal `disposal_record_location`).
+- **DPO-approved releases.** A release is immutable: it stores the CSV, an accessible HTML page with the Open Government Licence statement, the counts, a hash, and the change since the previous release. Curators decide and bulk-publish; only the DPO releases.
+- **Verification.** Migrations `d6e8b445c66a`, `a35b0c1d2e3f` and `c35c1d2e3f4a` were verified on PostgreSQL 17. A live drive of each sub-slice confirmed that no excluded value (location, custodian, owner, security, DPIA risk text, disposal-log location) reaches a release.
+
+Suite 533 passing.
+
 ## 2. Gaps to close before or during staging *(ordered by risk)*
 
 1. ~~**Session lifetime not enforced.**~~ **Done (2026-07-17):** idle timeout via rolling cookie `max_age` (`SESSION_IDLE_SECONDS`, default 60m); absolute lifetime via `auth_at` stamp checked in `current_user` (`SESSION_ABSOLUTE_SECONDS`, default 12h). Pre-existing sessions are invalidated on deploy (one-off re-login).
@@ -127,7 +140,7 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
     - **Reading complete (2026-12-03):** every page of the Commission's Part 3 transfers guide that bears on the record, the part 3 TRA template, DPA 2018 ss30, 72–78, 119A and Schedule 7, and DUAA 2025 Sch 9 para 33. An OSJA is not a TRA, though its findings can be evidence. Re-check the Commission's guide for any s119A Part 3 clauses before the slice is specified.
     - **DPO confirmed (2026-12-03): no Part 3 activity currently has an overseas supplier**, so this stays on the roadmap. Promote it before go-live if one appears, for example through a new or re-procured fire-safety enforcement or fire investigation system with overseas hosting or support.
 
-35. **No publication-safe views: Cairn's registers are publication-scheme material, but every export is internal** *(found 2026-12-03 from the ICO's definition document for joint authorities and boards, which covers fire and rescue authorities (v4, 29 Oct 2021), read against the s46 FOIA records management code (2021))*.
+35. ~~**No publication-safe views: Cairn's registers are publication-scheme material, but every export is internal**~~ **Done (2026-12-03), slice 35: `Cairn-35-publication-plan.md`, see the §1 addendum.** The "before building" questions were answered by John: ownership is shown as the business function only, undecided records are never published, and releases produce CSV plus HTML with no public pages. The remaining P1 check is whether the FRS already publishes an IAR or DPIAs by hand. *(found 2026-12-03 from the ICO's definition document for joint authorities and boards, which covers fire and rescue authorities (v4, 29 Oct 2021), read against the s46 FOIA records management code (2021))*.
 
     **What the publication scheme expects.** Under the model publication scheme, the ICO expects a fire and rescue authority to publish:
     - Class 6, lists and registers: "Asset lists and information asset register… If you have prepared an information asset register, publish its contents."
@@ -193,7 +206,7 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
 | Before staging holds real data | 6 DPIA delta *(1, 3, 4 done 2026-07-17)* · 7 intake-question reseed check *(both question sets — 25 done 2026-07-30)* |
 | At first staging deployment | 5 Entra round-trip verification *(2 done 2026-07-17)* |
 | During pilot (as evidence arrives) | 8–14 |
-| Before go-live | Phase 3 items (§5) · 15 notifications · 35 publication-safe views (the IAR publication expectation applies once the register is real) *(33 unlabelled dropdowns done 2026-11-04)* |
+| Before go-live | Phase 3 items (§5) · 15 notifications *(33 unlabelled dropdowns done 2026-11-04; 35 publication releases done 2026-12-03)* |
 | Post go-live / roadmap | 16–24, 28–32, 34 *(26, 27 done 2026-07-30)* |
 
 ---

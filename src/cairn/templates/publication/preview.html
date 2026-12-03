@@ -6,7 +6,7 @@
 <h1 class="govuk-heading-l">{{ view.title }}</h1>
 <p class="govuk-body">
   {% if last_release %}Last released {{ last_release.released_at.strftime("%Y-%m-%d") }}.{% else %}Never released.{% endif %}
-  {{ withheld|length }} withheld, {{ undecided|length }} with no decision yet.
+  {% if view.uses_decisions %}{{ withheld|length }} withheld, {{ undecided|length }} with no decision yet.{% endif %}
 </p>
 
 <h2 class="govuk-heading-m">Rows that would be published ({{ rows|length }})</h2>
@@ -48,6 +48,7 @@
 </dl>
 {% endif %}
 
+{% if view.uses_decisions %}
 <h2 class="govuk-heading-m">Records with no decision yet ({{ undecided|length }})</h2>
 {% if undecided %}
 <form method="post" action="/publication/{{ view.key }}/decide">
@@ -76,6 +77,9 @@
 </form>
 {% else %}
 <p class="govuk-body">Every eligible record has a decision.</p>
+{% endif %}
+{% else %}
+<p class="govuk-body">Every approved retention rule is published. There are no per-record decisions for this register.</p>
 {% endif %}
 
 {% if can_release %}

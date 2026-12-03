@@ -172,6 +172,15 @@ VOCABULARIES: dict[str, VocabSpec] = {
                     "disposal_method", "Disposal method", "text",
                     hint="For example 'Secure shredding' or 'Deleted from the system'",
                 ),
+                VocabField(
+                    "disposal_record_location", "Where disposal records are kept", "text",
+                    hint=(
+                        "Where the record of what was destroyed or transferred, and when, is "
+                        "kept, for example 'IG team disposal log'. The records management code "
+                        "(FOIA s46) expects you to be able to show why information is no "
+                        "longer held"
+                    ),
+                ),
             ],
         ),
         VocabSpec(

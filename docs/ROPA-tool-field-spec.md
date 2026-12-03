@@ -148,7 +148,7 @@ Each is a managed controlled vocabulary. Common shape: `id`, `label`, plus the a
 | **System / Asset** | `owner`; `location`; `hosting_country`; `security_measures` fk[]; `default_retention_id` fk; `s62_logging_in_scope` bool | — |
 | **Third Country / Int'l Org** | `adequacy_status` enum(adequate, not_adequate, under_review) | — |
 | **Transfer Mechanism** | `code` | §7.6 |
-| **Retention Rule** | `period`; `trigger`; `legal_driver`; `disposal_method` | — |
+| **Retention Rule** | `period`; `trigger`; `legal_driver`; `disposal_method`; `disposal_record_location` *(Revised 2026-12-03: where the record of destruction or transfer is kept, s46 FOIA code §2.3.1; internal, never published)* | — |
 | **External Data Source** | `supplier_legal_entity_id` fk; `supplier_role` enum(processor, separate_controller); `agreement_ref`; `data_categories` fk[]; `special_category` enum(none, inferred, direct); `art14_relationship` text | §7.7 |
 
 ---
@@ -246,6 +246,7 @@ Each is a managed controlled vocabulary. Common shape: `id`, `label`, plus the a
 | `dpo_advice` | longtext | N | |
 | `sign_off_by` | fk → User | C | approver_dpo role |
 | `review_date` | date | C | |
+| `public_summary` | longtext | C | *(Revised 2026-12-03)* Short summary for publication. Required while `publication_decision = publish` (§6.12) |
 
 ### 6.7 Contract / DSA
 | Field | Type | Req | Notes |
@@ -303,6 +304,30 @@ Each is a managed controlled vocabulary. Common shape: `id`, `label`, plus the a
 | `transparency_ref` | fk → Privacy Notice | N | Art 14 |
 
 ---
+
+### 6.12 Publication decision and Publication Release *(Revised 2026-12-03, slice 35: `Cairn-35-publication-plan.md`)*
+
+**Publication decision.** Information Asset, Processing Activity and DPIA carry these fields (`PublishableMixin`):
+
+| Field | Type | Req | Notes |
+|-------|------|-----|-------|
+| `publication_decision` | enum(undecided, publish, withhold) | Y | Default `undecided`. An undecided record is never published |
+| `withhold_ground` | enum(foi_s24, foi_s31, foi_s38, foi_s40, foi_s43, eir_12_5_a, eir_12_5_b, eir_12_5_e, eir_13, other) | C | Required when `withhold`; cleared when `publish` |
+| `publication_note` | longtext | C | Required when `withhold`: why the ground applies, and the public interest balance (FOIA s2; EIR reg 12(1)(b)) |
+
+Information Asset also gains `holds_environmental_information` (bool, default false; EIR 2004 reg 2(1)). It feeds the environmental-information register (EIR reg 4).
+
+**Publication Release.** An immutable, DPO-approved snapshot of one public view (§10.4):
+
+| Field | Type | Req | Notes |
+|-------|------|-----|-------|
+| `view_key` | text | Y | `iar`, `environmental`, `register`, `dpia`, `retention` |
+| `released_at` / `released_by` | datetime / fk → User | Y | approver_dpo only |
+| `row_count` / `withheld_count` | int | Y | |
+| `csv` / `html` | longtext | Y | The published outputs. The HTML carries the Open Government Licence statement |
+| `sha256` | text | Y | Hash of the CSV |
+| `previous_release_id` | fk → Publication Release | N | The release history is the FOIA s19(2A) record of "updated versions" |
+| `changes` | json | Y | Rows added, removed and changed since the previous release, plus the row snapshot |
 
 ## 7. Controlled vocabularies (seed values)
 
@@ -654,6 +679,24 @@ Exports are a mapping layer over the canonical model, not a storage shape. The a
 *Filter: `regime = law_enforcement`. Generated only when the Organisation Profile has `law_enforcement` in `applicable_regimes`.*
 
 A combined internal register exports all activities across every view for day-to-day management (Plan §1.5).
+
+### 10.4 Public views *(Revised 2026-12-03, slice 35)*
+
+These are the publication-scheme views for the FOIA model publication scheme and EIR reg 4. Each is a fixed **allowlist** of columns over approved, current records with `publication_decision = publish`. Retention rules carry no decision, so every approved rule is published. Ownership appears only as the business function. These are never in an allowlist:
+- security measures, locations, hosting country and classification;
+- notes and named people;
+- DPIA risk content;
+- `disposal_record_location`.
+
+A view is released only as a Publication Release (§6.12).
+
+| View | Records | Columns |
+|---|---|---|
+| `iar`, Information asset register (Class 6) | Approved assets not `disposed` | Asset; Type; Description; Business functions; Holds personal data; Holds environmental information; Status; Retention |
+| `environmental`, Environmental information register (EIR reg 4) | `iar` records with `holds_environmental_information` | As `iar` |
+| `register`, Register of processing activities | `active` activities | Activity; Business function; Purpose; People the data is about; Types of personal data; Who we share it with; Lawful basis; How long we keep it |
+| `dpia`, Data protection impact assessments (Class 3) | DPIAs of `active` activities with a `public_summary` | Activity; Screening outcome; Summary; Review date |
+| `retention`, Retention schedule (Class 5) | Approved retention rules | Retention rule; Period; Starts from; Legal basis for the period; How it is disposed of |
 
 ---
 

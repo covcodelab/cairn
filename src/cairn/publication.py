@@ -8,7 +8,7 @@ from html import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, object_session
 
 from cairn.audit import record_event
@@ -25,6 +25,7 @@ from cairn.models import (
     PublicationRelease,
     RecordStatus,
     Regime,
+    RetentionRule,
     Role,
     ScreeningOutcome,
     User,
@@ -183,6 +184,7 @@ class PublicView:
     record_label: Callable
     record_url: Callable[..., str]
     publish_blocker: Callable[..., str | None] = lambda record: None
+    uses_decisions: bool = True
 
 
 def _eligible_assets(session: Session) -> list[InformationAsset]:
@@ -292,6 +294,24 @@ DPIA_COLUMNS: list[tuple[str, Callable]] = [
     ("Review date", lambda d: format_date(d.review_date) if d.review_date else ""),
 ]
 
+def _eligible_retention_rules(session: Session) -> list[RetentionRule]:
+    return list(
+        session.scalars(
+            select(RetentionRule)
+            .where(RetentionRule.entry_status == EntryStatus.APPROVED)
+            .order_by(func.lower(RetentionRule.label))
+        )
+    )
+
+
+RETENTION_COLUMNS: list[tuple[str, Callable]] = [
+    ("Retention rule", lambda r: r.label),
+    ("Period", lambda r: r.period),
+    ("Starts from", lambda r: r.trigger),
+    ("Legal basis for the period", lambda r: r.legal_driver or ""),
+    ("How it is disposed of", lambda r: r.disposal_method or ""),
+]
+
 PUBLIC_VIEWS: dict[str, PublicView] = {
     "iar": PublicView(
         "iar",
@@ -330,6 +350,16 @@ PUBLIC_VIEWS: dict[str, PublicView] = {
         lambda d: f"/activities/{d.activity_id}",
         dpia_publish_blocker,
     ),
+    "retention": PublicView(
+        "retention",
+        "Retention schedule",
+        "retention-schedule",
+        RETENTION_COLUMNS,
+        _eligible_retention_rules,
+        lambda r: r.label,
+        lambda r: f"/vocabularies/retention-rules/{r.id}/edit",
+        uses_decisions=False,
+    ),
 }
 
 
@@ -338,14 +368,20 @@ def _with_decision(session: Session, view: PublicView, decision: PublicationDeci
 
 
 def select_published(session: Session, view: PublicView) -> list[InformationAsset]:
+    if not view.uses_decisions:
+        return view.eligible(session)
     return _with_decision(session, view, PublicationDecision.PUBLISH)
 
 
 def select_withheld(session: Session, view: PublicView) -> list[InformationAsset]:
+    if not view.uses_decisions:
+        return []
     return _with_decision(session, view, PublicationDecision.WITHHOLD)
 
 
 def select_undecided(session: Session, view: PublicView) -> list[InformationAsset]:
+    if not view.uses_decisions:
+        return []
     return _with_decision(session, view, PublicationDecision.UNDECIDED)
 
 
