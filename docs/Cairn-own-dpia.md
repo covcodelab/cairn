@@ -10,10 +10,10 @@
 
 Cairn records *how* the organisation processes personal data. It does not ingest the data it documents (Integration Architecture: no live data feeds). Its own processing is mostly about staff: who signed in, who wrote and approved what, and who owns an asset. Several features add smaller amounts of other personal data:
 - intake respondents' contact details and free-text answers;
-- free-text notes on complaints and breaches;
+- free-text notes on complaints;
 - publication withhold notes.
 
-**Screening view (for the DPO to confirm):** none of the Art 35(3) cases applies, and no item on the Commission's list of processing likely to be high risk does either. A DPIA is therefore **not mandatory**. The project committed to one anyway (Project Plan §6, cross-cutting workstream), and it is good practice because:
+**Screening view (for the DPO to confirm):** none of the Art 35(3) cases applies, and no item on the Commission's list of processing likely to be high risk does either. A DPIA is therefore **not mandatory**. The project committed to one anyway (Project Plan §10, cross-cutting workstreams; §6 makes it a Phase 3 deliverable), and it is good practice because:
 - the data subjects include members of the public, through complaints;
 - free text can carry special category data;
 - the audit design deliberately keeps history.
@@ -29,7 +29,7 @@ The original scoping predates SSO, intake and publication; §7 lists what change
 1. **Accountability records.** Keep the organisation's ROPA (Art 30), information asset register and linked registers, and show who made each entry and who approved it (Art 5(2)).
 2. **Access control and security.** Authenticate staff through the organisation's identity provider, enforce roles, and keep an audit trail of sign-ins, denials and changes (Art 32).
 3. **Information audit (intake).** Collect answers from staff about their processing and assets, and follow up the gaps.
-4. **Statutory complaints and breach records.** Track data protection complaints (DPA 2018 s164A, as inserted by DUAA) and personal data breaches (Art 33(5)).
+4. **Statutory complaints.** Track data protection complaints (DPA 2018 s164A, as inserted by DUAA). *Breach records (Art 33(5)) are modelled (`BreachRecord`), but no screen reads or writes them, so Cairn holds no breach data today. See A7.*
 5. **Publication.** Decide what is published under the FOIA publication scheme and EIR reg 4, and why anything is withheld.
 
 ### 2.2 Personal data held
@@ -47,7 +47,7 @@ The original scoping predates SSO, intake and publication; §7 lists what change
 | Intake answers (free text) | Staff, and anyone they mention | `IntakeSubmission.answers` | May incidentally contain personal or special category data |
 | Questionnaire CSV import rows | As intake | `ImportBatch.rows` | The raw uploaded rows are kept |
 | Complaint notes and progress | **Members of the public** (complainants), and staff | `ComplaintRecord.enquiries_note`, `.progress_updates` | The record has **no complainant identity fields**; identity appears only where staff type it into free text |
-| Breach summary | People affected by a breach, and staff | `BreachRecord.summary` | Free text; may contain special category data |
+| Breach summary | People affected by a breach, and staff | `BreachRecord.summary` | **Modelled, not built:** no route or form uses it, so nothing is held. Free text, and could hold special category data once built (A7) |
 | Publication withhold note | Anyone named in the reasoning | `publication_note` on assets, activities and DPIAs | Required on every withhold; never published |
 | Other free-text notes on records | Anyone mentioned | Descriptions, notes, `change_note`, gap resolution notes | Incidental |
 
@@ -55,7 +55,7 @@ The original scoping predates SSO, intake and publication; §7 lists what change
 
 ### 2.3 Scope and context
 
-- **Volume:** tens of staff users (NFR sizing). Complaints and breaches are low in number: a few a year for a fire and rescue service.
+- **Volume:** tens of staff users (NFR sizing). Complaints are low in number: a few a year for a fire and rescue service.
 - **Access:** staff only, through SSO with MFA at the IdP. There are four roles, deny-by-default (Security Architecture §3). A contributor sees only their own function's drafts and their own intake.
 - **Hosting:** a single-tenant container and PostgreSQL in the organisation's estate. The reference deployment is a UK cloud region. There are no international transfers.
 - **Processors:** the hosting provider, and Microsoft for Entra ID. Both are existing estate processors under existing contracts. Cairn adds no new processor. Item 15 (notification emails) will add the estate's mail relay; reassess it then.
@@ -84,15 +84,15 @@ Art 35(9) asks the controller to seek data subjects' views "where appropriate".
 | Access control and audit | 6(1)(c) | Art 32 security of processing |
 | Intake | 6(1)(e) public task, or 6(1)(c) | Gathering the information needed to meet Art 30 |
 | Complaints | 6(1)(c) | DPA 2018 s164A duty to facilitate complaints |
-| Breach records | 6(1)(c) | Art 33(5) duty to document breaches |
+| Breach records *(when built, A7)* | 6(1)(c) | Art 33(5) duty to document breaches |
 | Publication decisions | 6(1)(c) | FOIA s19 publication scheme, EIR reg 4 |
 
 Legitimate interests is not used. As a public authority, the organisation cannot rely on it for its tasks (Art 6(1), final subparagraph).
 
 ### 4.2 Special category and criminal offence data
 
-Cairn has no special category field. Special category data can still arrive in free text: a breach summary describing health data, or a complaint note mentioning a disability. **Options for the DPO:**
-- (a) **Rely on DPA 2018 Sch 1 para 6** (statutory purposes): necessary for a function conferred by an enactment (Art 33(5), s164A) and for reasons of substantial public interest. It needs an appropriate policy document (Sch 1 para 5(1)). The organisation probably already has one that could be extended to cover Cairn.
+Cairn has no special category field. Special category data can still arrive in free text: a complaint note mentioning a disability, or an intake answer describing health data. A breach summary would be the same once the breach module is built. **Options for the DPO:**
+- (a) **Rely on DPA 2018 Sch 1 para 6** (statutory purposes): necessary for a function conferred by an enactment (s164A, and Art 33(5) once breaches are recorded) and for reasons of substantial public interest. It needs an appropriate policy document (Sch 1 para 5(1)). The organisation probably already has one that could be extended to cover Cairn.
 - (b) **Treat it as data to keep out:** guidance in Cairn's hint text tells staff not to put health or other special category details in notes, so any that appears is removed when found.
 
 **Recommendation:** do both. Guidance minimises the data, and the existing APD covers what slips through.
@@ -116,7 +116,7 @@ Likelihood and severity are rated low, medium or high, as the ICO template does.
 | # | Risk | Likelihood | Severity | Overall |
 |---|---|---|---|---|
 | R1 | **Personal data kept longer than necessary.** Nothing in Cairn deletes or redacts personal data. NFR §5 sets a 2-year retention for complaints, but it is not implemented. `RecordVersion` keeps every prior value of every record, so data edited out of a note survives in the version history. Intake answers, CSV import rows and withhold notes have no retention period at all. | High | Medium | **High** |
-| R2 | Special category or third-party personal data typed into free text (breach summaries, complaint notes, intake answers) and then visible to every role that can read the record. | Medium | Medium | Medium |
+| R2 | Special category or third-party personal data typed into free text (complaint notes, intake answers, withhold notes) and then visible to every role that can read the record. | Medium | Medium | Medium |
 | R3 | A subject access request cannot be answered completely, because free text cannot be searched across records. | Medium | Low | Medium |
 | R4 | Unauthorised access through account compromise or a role mistake. | Low | Medium | Low |
 | R5 | Personal data reaching a published release. | Low | High | Low |
@@ -142,12 +142,13 @@ Likelihood and severity are rated low, medium or high, as the ICO template does.
 
 | # | Action | Risk | Residual risk once done |
 |---|---|---|---|
-| A1 | **Retention for Cairn's own personal data.** Implement or proceduralise the NFR §5 periods: complaints 2 years after closure, breaches 6 years, intake submissions and import rows (proposed: delete raw import rows once the batch is processed; keep intake answers for the life of the record they produced). Because the audit tables are append-only, removal needs a **documented, audited DBA procedure** that redacts the personal fields in `RecordVersion` snapshots too. Decide whether it is a build slice or a runbook. | R1 | Low |
-| A2 | **Free-text guidance.** Add hint text to the breach summary, the complaint notes, the withhold note and the intake free-text questions: describe, don't identify, and no health or other special category details. Extend the existing APD to cover Cairn (§4.2). | R2 | Low |
+| A1 | **Retention for Cairn's own personal data.** Implement or proceduralise the NFR §5 periods, starting with complaints at 2 years after closure. Set periods for intake submissions and import rows. My proposal: delete raw import rows once the batch is processed, and keep intake answers for the life of the record they produced. **This conflicts with two design docs:** NFR §5 keeps version history and audit events "at least as long as the records they evidence… review at record disposal, not before"; Security Architecture §4 gives the app no UPDATE or DELETE on `AuditEvent`/`RecordVersion`. Removing a closed complaint's notes, or data edited out of a live record, means redacting those snapshots before the parent record is disposed of. **The DPO decides:** (a) redact personal fields in history through a documented, audited procedure run outside the app role (storage limitation wins), or (b) keep history whole and accept the residual risk, recording why. Either way, NFR §5 and Security Architecture §4 get a dated revision to match. Also decide whether this is a build slice or a runbook. | R1 | Low with (a); Medium with (b) |
+| A2 | **Free-text guidance.** Add hint text to the complaint notes, the withhold note and the intake free-text questions: describe, don't identify, and no health or other special category details. Extend the existing APD to cover Cairn (§4.2). | R2 | Low |
 | A3 | **SAR runbook.** A documented query for finding a person's name or email across Cairn's free text and version history, held in `admin-reference.md`. | R3 | Low |
 | A4 | **Pen test and accessibility testing** (backlog §5), already planned before go-live. | R4 | Low |
 | A5 | **Transparency.** A paragraph in the pilot comms pack and the staff privacy notice on what Cairn records about users and respondents; mention Cairn in the complaints privacy notice. | R6 | Low |
 | A6 | **Reassess at item 15** (notification emails): a new processor path through the mail relay, and email content. | — | — |
+| A7 | **Reassess when the breach module is built.** Breach summaries add the people affected by a breach as data subjects, a 6-year retention (NFR §5), and the A2 guidance on the summary field. | — | — |
 
 ---
 
@@ -169,7 +170,8 @@ Likelihood and severity are rated low, medium or high, as the ICO template does.
 |---|---|---|
 | Screening (§1) confirmed | | |
 | Lawful basis and special category route (§4) confirmed | | |
-| Actions A1–A6 approved, with owners | | |
+| A1 decision on history (a) or (b) |  | Then revise NFR §5 and Security Architecture §4 |
+| Actions A1–A7 approved, with owners | | |
 | Residual risk accepted | | |
 | DPO advice | | |
-| Review date | | At go-live, and again at item 15 |
+| Review date | | At go-live, at item 15, and when the breach module is built |
