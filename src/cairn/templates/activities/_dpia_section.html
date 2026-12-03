@@ -1,3 +1,4 @@
+{% from "publication/_form.html" import publication_section %}
 <h2 class="govuk-heading-m">DPIA</h2>
 {% if dpia_hint %}
 <div class="govuk-warning-text">
@@ -40,3 +41,8 @@
 {% if can_author_registers %}
 <p class="govuk-body"><a class="govuk-link" href="/activities/{{ activity.id }}/dpias/new">Add DPIA record</a></p>
 {% endif %}
+
+{% for row in dpia_rows %}
+<h3 class="govuk-heading-s">Publication of DPIA {{ loop.index }} ({{ screening_outcome_labels[row.dpia.screening_outcome] }})</h3>
+{{ publication_section(row.publication, "/activities/" ~ activity.id ~ "/dpias/" ~ row.dpia.id ~ "/publication", can_decide_publication, csrf_token, "dpia-" ~ row.dpia.id ~ "-") }}
+{% endfor %}

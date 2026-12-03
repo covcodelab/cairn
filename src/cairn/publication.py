@@ -9,22 +9,29 @@ from html import escape
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from cairn.audit import record_event
 from cairn.auth import get_csrf_token, require_role, verify_csrf
 from cairn.db import get_session
 from cairn.models import (
+    DPIA,
     AssetStatus,
+    BusinessFunction,
     EntryStatus,
     InformationAsset,
+    ProcessingActivity,
     PublicationDecision,
     PublicationRelease,
+    RecordStatus,
+    Regime,
     Role,
+    ScreeningOutcome,
     User,
     WithholdGround,
     utcnow,
 )
+from cairn.regime import active_basis
 from cairn.templating import templates
 
 router = APIRouter()
@@ -92,6 +99,72 @@ def apply_decision(entity, decision: str, ground: str, note: str) -> None:
     entity.withhold_ground = WithholdGround(ground) if withholding else None
 
 
+def parse_decision_form(form) -> dict:
+    return {
+        "publication_decision": form.get("publication_decision", ""),
+        "withhold_ground": form.get("withhold_ground", ""),
+        "publication_note": form.get("publication_note", "").strip(),
+    }
+
+
+def save_decision(session: Session, user: User, entity, values: dict) -> None:
+    old = decision_snapshot(entity)
+    apply_decision(
+        entity,
+        values["publication_decision"],
+        values["withhold_ground"],
+        values["publication_note"],
+    )
+    session.flush()
+    record_event(
+        session,
+        entity=entity,
+        event="publication_decided",
+        actor=user,
+        old_value=old,
+        new_value=decision_snapshot(entity),
+    )
+
+
+def publication_context(
+    entity, values: dict | None = None, errors: list[dict] | None = None
+) -> dict:
+    errors = errors or []
+    return {
+        "decision_label": DECISION_LABELS[entity.publication_decision],
+        "ground_label": (
+            WITHHOLD_GROUND_LABELS[entity.withhold_ground] if entity.withhold_ground else ""
+        ),
+        "note": entity.publication_note or "",
+        "values": values or decision_snapshot(entity) | {
+            "withhold_ground": entity.withhold_ground.value if entity.withhold_ground else "",
+            "publication_note": entity.publication_note or "",
+        },
+        "decision_options": [(d.value, label) for d, label in DECISION_LABELS.items()],
+        "ground_options": [("", "Select a ground")]
+        + [(g.value, label) for g, label in WITHHOLD_GROUND_LABELS.items()],
+        "errors": errors,
+        "error_map": {e["field"]: e["message"] for e in errors},
+    }
+
+
+DPIA_SUMMARY_MESSAGE = "Add a public summary before publishing this DPIA"
+
+
+def dpia_publish_blocker(dpia: DPIA) -> str | None:
+    return None if (dpia.public_summary or "").strip() else DPIA_SUMMARY_MESSAGE
+
+
+def dpia_decision_errors(dpia: DPIA, values: dict) -> list[dict]:
+    errors = validate_decision(
+        values["publication_decision"], values["withhold_ground"], values["publication_note"]
+    )
+    if errors or values["publication_decision"] != PublicationDecision.PUBLISH:
+        return errors
+    blocker = dpia_publish_blocker(dpia)
+    return [{"field": "publication_decision", "message": blocker}] if blocker else []
+
+
 def _label(member) -> str:
     return member.value.replace("_", " ").capitalize()
 
@@ -105,8 +178,11 @@ class PublicView:
     key: str
     title: str
     filename_stem: str
-    columns: list[tuple[str, Callable[[InformationAsset], str]]]
-    eligible: Callable[[Session], list[InformationAsset]]
+    columns: list[tuple[str, Callable]]
+    eligible: Callable[[Session], list]
+    record_label: Callable
+    record_url: Callable[..., str]
+    publish_blocker: Callable[..., str | None] = lambda record: None
 
 
 def _eligible_assets(session: Session) -> list[InformationAsset]:
@@ -126,7 +202,7 @@ def _eligible_environmental(session: Session) -> list[InformationAsset]:
     return [a for a in _eligible_assets(session) if a.holds_environmental_information]
 
 
-IAR_COLUMNS: list[tuple[str, Callable[[InformationAsset], str]]] = [
+IAR_COLUMNS: list[tuple[str, Callable]] = [
     ("Asset", lambda a: a.label),
     ("Type", lambda a: _label(a.asset_type)),
     ("Description", lambda a: a.description or ""),
@@ -140,6 +216,82 @@ IAR_COLUMNS: list[tuple[str, Callable[[InformationAsset], str]]] = [
     ("Retention", lambda a: a.default_retention.label if a.default_retention else ""),
 ]
 
+def _asset_label(asset: InformationAsset) -> str:
+    return asset.label
+
+
+def _asset_url(asset: InformationAsset) -> str:
+    return f"/assets/{asset.id}"
+
+
+def _eligible_activities(session: Session) -> list[ProcessingActivity]:
+    return list(
+        session.scalars(
+            select(ProcessingActivity)
+            .where(ProcessingActivity.record_status == RecordStatus.ACTIVE)
+            .order_by(ProcessingActivity.name)
+        )
+    )
+
+
+def _eligible_dpias(session: Session) -> list[DPIA]:
+    return list(
+        session.scalars(
+            select(DPIA)
+            .join(ProcessingActivity, DPIA.activity_id == ProcessingActivity.id)
+            .where(ProcessingActivity.record_status == RecordStatus.ACTIVE)
+            .order_by(ProcessingActivity.name)
+        )
+    )
+
+
+def _joined(values) -> str:
+    return "; ".join(sorted(set(values)))
+
+
+def _business_function_label(activity: ProcessingActivity) -> str:
+    function = object_session(activity).get(BusinessFunction, activity.business_function_id)
+    return function.label if function else ""
+
+
+def _lawful_basis_label(activity: ProcessingActivity) -> str:
+    record = active_basis(activity)
+    if record is None:
+        return ""
+    basis = record.s35_basis if activity.regime == Regime.LAW_ENFORCEMENT else record.art6_basis
+    return basis.label if basis else ""
+
+
+REGISTER_COLUMNS: list[tuple[str, Callable]] = [
+    ("Activity", lambda a: a.name),
+    ("Business function", _business_function_label),
+    ("Purpose", lambda a: a.purpose),
+    ("People the data is about", lambda a: _joined(s.label for s in a.data_subjects)),
+    (
+        "Types of personal data",
+        lambda a: _joined(link.category.label for link in a.data_category_links),
+    ),
+    ("Who we share it with", lambda a: _joined(r.label for r in a.recipients)),
+    ("Lawful basis", _lawful_basis_label),
+    (
+        "How long we keep it",
+        lambda a: _joined(f"{link.rule.label}: {link.rule.period}" for link in a.retention_links),
+    ),
+]
+
+SCREENING_OUTCOME_PUBLIC_LABELS = {
+    ScreeningOutcome.REQUIRED: "DPIA required",
+    ScreeningOutcome.NOT_REQUIRED: "Not required",
+    ScreeningOutcome.DOCUMENTED_NOT_REQUIRED: "Not required (reasons documented)",
+}
+
+DPIA_COLUMNS: list[tuple[str, Callable]] = [
+    ("Activity", lambda d: d.activity.name),
+    ("Screening outcome", lambda d: SCREENING_OUTCOME_PUBLIC_LABELS[d.screening_outcome]),
+    ("Summary", lambda d: d.public_summary or ""),
+    ("Review date", lambda d: format_date(d.review_date) if d.review_date else ""),
+]
+
 PUBLIC_VIEWS: dict[str, PublicView] = {
     "iar": PublicView(
         "iar",
@@ -147,6 +299,8 @@ PUBLIC_VIEWS: dict[str, PublicView] = {
         "information-asset-register",
         IAR_COLUMNS,
         _eligible_assets,
+        _asset_label,
+        _asset_url,
     ),
     "environmental": PublicView(
         "environmental",
@@ -154,6 +308,27 @@ PUBLIC_VIEWS: dict[str, PublicView] = {
         "environmental-information-register",
         IAR_COLUMNS,
         _eligible_environmental,
+        _asset_label,
+        _asset_url,
+    ),
+    "register": PublicView(
+        "register",
+        "Register of processing activities",
+        "register-of-processing-activities",
+        REGISTER_COLUMNS,
+        _eligible_activities,
+        lambda a: a.name,
+        lambda a: f"/activities/{a.id}",
+    ),
+    "dpia": PublicView(
+        "dpia",
+        "Data protection impact assessments",
+        "data-protection-impact-assessments",
+        DPIA_COLUMNS,
+        _eligible_dpias,
+        lambda d: f"{d.activity.name} DPIA",
+        lambda d: f"/activities/{d.activity_id}",
+        dpia_publish_blocker,
     ),
 }
 
@@ -348,18 +523,17 @@ async def publication_decide(
     verify_csrf(request, form.get("csrf_token"))
     selected = set(form.getlist("record_id"))
     for record in select_undecided(session, view):
-        if record.id not in selected:
+        if record.id not in selected or view.publish_blocker(record):
             continue
-        old = decision_snapshot(record)
-        apply_decision(record, "publish", "", record.publication_note or "")
-        session.flush()
-        record_event(
+        save_decision(
             session,
-            entity=record,
-            event="publication_decided",
-            actor=user,
-            old_value=old,
-            new_value=decision_snapshot(record),
+            user,
+            record,
+            {
+                "publication_decision": "publish",
+                "withhold_ground": "",
+                "publication_note": record.publication_note or "",
+            },
         )
     return RedirectResponse(f"/publication/{view.key}", status_code=302)
 

@@ -57,10 +57,16 @@
       <legend class="govuk-fieldset__legend govuk-visually-hidden">Records to publish</legend>
       <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
         {% for record in undecided %}
+        {% set blocker = view.publish_blocker(record) %}
         <div class="govuk-checkboxes__item">
+          {% if blocker %}
+          <p class="govuk-body">{{ view.record_label(record) }}</p>
+          <div class="govuk-hint">{{ blocker }}. <a class="govuk-link" href="{{ view.record_url(record) }}">Open record</a></div>
+          {% else %}
           <input class="govuk-checkboxes__input" id="record-{{ record.id }}" name="record_id" type="checkbox" value="{{ record.id }}">
-          <label class="govuk-label govuk-checkboxes__label" for="record-{{ record.id }}">{{ record.label }}</label>
-          <div class="govuk-hint govuk-checkboxes__hint"><a class="govuk-link" href="/assets/{{ record.id }}">Open record</a></div>
+          <label class="govuk-label govuk-checkboxes__label" for="record-{{ record.id }}">{{ view.record_label(record) }}</label>
+          <div class="govuk-hint govuk-checkboxes__hint"><a class="govuk-link" href="{{ view.record_url(record) }}">Open record</a></div>
+          {% endif %}
         </div>
         {% endfor %}
       </div>

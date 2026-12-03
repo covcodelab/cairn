@@ -20,6 +20,8 @@
   {% if error_map.get("sign_off_by") %}<p class="govuk-error-message">{{ error_map.get("sign_off_by") }}</p>{% endif %}
   {{ date_input("review_date", "Review date", values.review_date, hint="When to check the DPIA is still accurate", error=error_map.get("review_date")) }}
 
+  {{ textarea("public_summary", "Public summary", values.public_summary, hint="A short summary for publication. Do not include personal data or security details. The ICO expects DPIAs to be published in full or as a summary") }}
+
   {% if is_edit %}
   {{ textarea("change_note", "Change note", "", hint="Say why you are making this change (optional)") }}
   {% endif %}

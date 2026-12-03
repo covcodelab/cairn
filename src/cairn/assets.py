@@ -33,10 +33,9 @@ from cairn.models import (
     User,
 )
 from cairn.publication import (
-    DECISION_LABELS,
-    WITHHOLD_GROUND_LABELS,
-    apply_decision,
-    decision_snapshot,
+    parse_decision_form,
+    publication_context,
+    save_decision,
     validate_decision,
 )
 from cairn.regime import resolve_regime
@@ -695,7 +694,6 @@ def _detail_context(
         .where(SecurityMeasure.entry_status != EntryStatus.REJECTED)
         .order_by(SecurityMeasure.label)
     ).all()
-    errors = publication_errors or []
     return {
         "user": user,
         "asset": asset,
@@ -710,29 +708,8 @@ def _detail_context(
         ],
         "gap_flags": _gap_flags(asset, len(linked_activities), date.today()),
         "intake": _intake_context(session, asset),
-        "publication": _publication_context(asset, publication_values),
-        "publication_errors": errors,
-        "publication_error_map": {e["field"]: e["message"] for e in errors},
+        "publication": publication_context(asset, publication_values, publication_errors),
         "csrf_token": get_csrf_token(request),
-    }
-
-
-def _publication_context(asset: InformationAsset, values: dict | None) -> dict:
-    current = values or {
-        "publication_decision": asset.publication_decision.value,
-        "withhold_ground": asset.withhold_ground.value if asset.withhold_ground else "",
-        "publication_note": asset.publication_note or "",
-    }
-    return {
-        "decision_label": DECISION_LABELS[asset.publication_decision],
-        "ground_label": (
-            WITHHOLD_GROUND_LABELS[asset.withhold_ground] if asset.withhold_ground else ""
-        ),
-        "note": asset.publication_note or "",
-        "values": current,
-        "decision_options": [(d.value, label) for d, label in DECISION_LABELS.items()],
-        "ground_options": [("", "Select a ground")]
-        + [(g.value, label) for g, label in WITHHOLD_GROUND_LABELS.items()],
     }
 
 
@@ -760,33 +737,14 @@ async def decide_publication(
     _require_editor(user)
     form = await request.form()
     verify_csrf(request, form.get("csrf_token"))
-    values = {
-        "publication_decision": form.get("publication_decision", ""),
-        "withhold_ground": form.get("withhold_ground", ""),
-        "publication_note": form.get("publication_note", "").strip(),
-    }
+    values = parse_decision_form(form)
     errors = validate_decision(
         values["publication_decision"], values["withhold_ground"], values["publication_note"]
     )
     if errors:
         context = _detail_context(request, session, user, asset, values, errors)
         return templates.TemplateResponse(request, "assets/detail.html", context, status_code=422)
-    old = decision_snapshot(asset)
-    apply_decision(
-        asset,
-        values["publication_decision"],
-        values["withhold_ground"],
-        values["publication_note"],
-    )
-    session.flush()
-    record_event(
-        session,
-        entity=asset,
-        event="publication_decided",
-        actor=user,
-        old_value=old,
-        new_value=decision_snapshot(asset),
-    )
+    save_decision(session, user, asset, values)
     return RedirectResponse(f"/assets/{asset.id}", status_code=302)
 
 
