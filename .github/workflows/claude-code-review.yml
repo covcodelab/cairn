@@ -1,0 +1,97 @@
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  claude-review:
+    # Skip bot-authored PRs (Dependabot, etc). claude-code-action@v1 errors out
+    # with "Workflow initiated by non-human actor" otherwise, which fails the
+    # PR's required checks.
+    # Draft PRs are skipped; marking one ready for review triggers the run.
+    if: github.event.pull_request.user.type != 'Bot' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+      actions: read # Required for Claude to read CI results on PRs
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Code Review
+        id: claude-review
+        uses: anthropics/claude-code-action@4d75e5f390ee76b2e09c1980ecc99ff3a2e088c8 # v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # or: claude-api-key: ${{ secrets.CLAUDE_API_KEY }}
+
+          # Grants the mcp__github_ci__* tools (get_ci_status,
+          # get_workflow_run_details, download_job_log) the token scope they
+          # need. Without it those tools are offered to the review agent but
+          # every call is denied, which fails the whole run.
+          additional_permissions: |
+            actions: read
+          # When track_progress is enabled:
+          # - Creates a tracking comment with progress checkboxes
+          # - Includes all PR context (comments, attachments, images)
+          # - Updates progress as the review proceeds
+          # - Marks as completed when done
+          track_progress: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request against the repository's CLAUDE.md, which
+            is authoritative for conventions. Report real problems only: no
+            praise, no style nits a linter would catch. CI already runs ruff,
+            pytest, the PostgreSQL migration chain and the Docker build.
+
+            Look in particular for:
+
+            1. **Correctness**: logic errors, unhandled edge cases, and
+               behaviour that contradicts docs/ROPA-tool-field-spec.md or the
+               design doc the change cites.
+            2. **Security**: RBAC gaps (require_role on every route; curators
+               cannot sign off), missing CSRF verification on POST routes,
+               unescaped output, and personal data in logs.
+            3. **Data exposure**: publication views and exports must stay
+               column allowlists. Flag anything that could put locations,
+               security measures, named people, notes or DPIA risk text into
+               a published or exported file.
+            4. **Audit and versioning**: state changes write an audit event;
+               nothing deletes history or bypasses the versioning hook.
+            5. **Migrations**: forward-only, branched from the current head;
+               a column-adding downgrade drops the column, never the shared
+               enum type; enums are pre-created only before op.add_column.
+            6. **Templates**: no inline style attributes (the CSP forbids
+               them); every form control has a label.
+            7. **Tests**: new behaviour has tests; tests must not depend on
+               the local cairn.db.
+            8. **Legal accuracy**: statutory references (UK GDPR, DPA 2018,
+               FOIA, EIR, DUAA) match the provision cited.
+            9. **Docs**: a behaviour change updates the design doc that
+               describes it, dated in place.
+
+            Keep it simple: the project prefers small functions, guard
+            clauses and no unnecessary comments or docstrings, so do not ask
+            for more documentation in code.
+
+            Use inline comments for specific issues and one top-level summary
+            comment. If you find nothing worth raising, say so in one line.
+
+            Use `gh pr comment` with your Bash tool to leave your review as a comment on the PR.
+
+          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
+          # or https://docs.anthropic.com/en/docs/claude-code/sdk#command-line for available options
+          claude_args: '--model claude-opus-5-5 --allowed-tools "mcp__github_inline_comment__create_inline_comment,Bash(gh issue view:*),Bash(gh search:*),Bash(gh issue list:*),Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr list:*)"'
