@@ -79,6 +79,45 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
 31. **Rights-by-basis view** (erasure / portability / objection) to feed privacy notices.
 32. **Re-check the ADM safeguards (rule 19)** when the final ADM/AI statutory code is published.
 33. **Unlabelled dropdowns on the activity and asset detail pages** *(found 2026-11-04 in the form help-text pass; done 2026-11-04)*. The inline "Add" forms in the junction editors render `<select>` elements with no `<label>`, so a screen reader announces only the first option and sighted users must guess what the list is for. Affected: `activities/_junction_macros.html` (generic junctions, and both the data category and data-subject scope selects), `_feeds_section.html`, `_contract_section.html`, `_retention_section.html`, `_security_section.html` and `assets/detail.html`. Fix: give each a visible GOV.UK label (or a `govuk-visually-hidden` one where space is tight) bound by `for`/`id`, and add a test that every `<select>` in a rendered page has a label. Fails WCAG 2.2 AA 1.3.1 / 3.3.2 / 4.1.2, which the Public Sector Bodies Accessibility Regulations 2018 apply to internal services too — so fix before go-live.
+34. **Part 3 (law-enforcement) transfers are recorded in a UK GDPR shape** *(found 2026-12-03 from the Information Commission's 9 Nov 2026 Part 3 international transfers guide and its part 3 TRA template, `part-3-tra-template-202611.docx`, read against DPA 2018 ss72–78 as revised to 26–27 Nov 2026)*. There is one `Transfer` record for both regimes, holding recipient, third country, a mechanism and a free-text `data_protection_test`. Its mechanism vocabulary (Spec §7.6: adequacy, IDTA, Addendum, BCR, Art 49) is UK GDPR-only, `ThirdCountry.adequacy_status` is a single flag, rule 11 applies one test to every transfer and cites "s85", and the s61 export reuses the Art 30 transfer columns. So a law-enforcement activity's transfer can only be recorded against UK GDPR mechanisms, and the s61 view shows the wrong legal frame.
+
+    **What Part 3 requires** (DPA 2018 s73, as amended 5 Feb 2026):
+    - **Three conditions:**
+      - The transfer is necessary for a law enforcement purpose.
+      - One of three routes applies: law-enforcement adequacy regulations (s74AA), appropriate safeguards (s75), or special circumstances (s76).
+      - The recipient is one of three types: a relevant overseas authority or international organisation (s73(4)(a)); the controller's own processor under a s59 contract (s73(4)(aa), new); or an "other overseas recipient" (s73(4)(b)). Only Schedule 7 competent authorities may use the third type, and only with the four s77 conditions met.
+    - **Appropriate safeguards (s75(1A)) take one of two forms:**
+      - a binding legal instrument (s75(4));
+      - the controller's own reasonable and proportionate judgement that the data protection test is met for the transfer **or type of transfer** (s75(1A)(b)).
+
+      Either way, the test is that protection is "not materially lower" than Part 3 (s75(5)). The Commission calls this the part 3 TRA.
+    - **Special circumstances (s76) need no TRA.** Instead the controller records which special purpose applies (s76(1)(a)–(e)) and, for (d) and (e), a determination that the person's rights don't override the public interest.
+    - **Documentation and notification:**
+      - Each s75 transfer (except one to the controller's own processor), each s76 transfer and each s77 transfer must be documented: date and time, recipient, justification, and a description of the data. The documentation is provided to the Commission on request (ss75(3), 76(3), 77(7)(a)).
+      - The Commission must be told of the categories of s75(1A)(b) transfers, other than processor transfers (s75(2)), and of each s77 transfer (s77(7)(b)).
+      - Onward-transfer conditions follow from s78.
+    - **Different adequacy list.** Law-enforcement adequacy regulations cover only transfers to relevant overseas authorities in the EEA, Gibraltar, Guernsey, the Isle of Man, Jersey and Switzerland. That is not the UK GDPR list.
+
+    **The TRA template** follows the seven questions, one table each. Table 1: circumstances (recipient name, status and organisation type; categories of people; volume; frequency; duration; format; transfer process; sender's and recipient's measures; safeguards in place). Table 2A/2B: low, moderate or high harm risk per category, then overall. Table 3: public interest, high, medium or low, with reasons. Table 4A/4B: comprehensive, intermediate or basic protections, and "not materially lower" on paper. Table 5: investigation level, none or 1 to 3. Table 6: in practice, covering human rights 6(i)/(ii) and enforceability 6(iii-1 to 3). Table 7: overall conclusion, with the TRA date and review date. Repeated transfers "must" be reassessed regularly, and an annual check is proportionate for most.
+
+    **Proposed shape.** This is to be designed properly as a slice with a plan and spec, but the outline is:
+    - **Cairn documents the transfer arrangement, not each transfer.**
+      - A Part 3 transfer record (a regime-aware extension of `Transfer`, or a sibling record; decide in the spec) covers one type of transfer.
+      - It holds the recipient type (s73(4) limb), the route (s74AA, s75 instrument, s75 controller judgement, or s76 with its special purpose), the instrument where there is one (IDTA/Addendum amended for Part 3, treaty, contract, MOU), and a reference to the TRA document.
+      - From the TRA it records the headline outcomes: overall harm risk (2B), public interest (3), protection level (4A), the conclusion (7), the TRA date and its next review date.
+      - It also records notification to the Commission (whether required, date made) and where the per-transfer log is kept.
+      - The per-transfer date-and-time records the Act asks for are an operational log. Cairn records only where that log is kept and who owns it, in keeping with its no-data-feeds principle (Integration Architecture).
+    - **Regime-split vocabularies.** Transfer mechanisms and third-country adequacy, each tagged for UK GDPR, Part 3 or both.
+    - **Rule 11 split by regime.** The Part 3 branch BLOCKs an s75 route with no TRA reference, conclusion or date; an s76 route with no special purpose; and an s77 transfer with no notification recorded. It WARNs when the TRA review is overdue. While in the file, fix rule 11's "s85" citation and description.
+    - **s61 export columns** for the condition relied on and the TRA status.
+    - **A WARN on the link to assets.** A law-enforcement activity linked to an asset whose `hosting_country` is outside the UK, with no Part 3 transfer recorded, gets a WARN (the rule 22/23 pattern).
+
+    **Why it matters for an FRS.** Transfers to overseas police are rare. The realistic case is a supplier: a law-enforcement system, such as fire-safety enforcement or fire investigation, hosted or supported from outside the UK. That is an s73(4)(aa) processor transfer. It needs a TRA, but no Commission notification and no s75(3) per-transfer record. Instead the controller must document its instruction to the processor to transfer. Dormant unless the Regime Policy activates Part 3.
+
+    **Before building:**
+    - Re-read the Commission pages not yet read: "What is the ICO's approach to completing a part 3 TRA?", subsequent transfers, and the glossary.
+    - Check s75(8)/s119A (Commission-approved standard clauses) and its Sch 9 Pt 2 transitional note.
+    - Confirm with the DPO whether any FRS Part 3 activity has an overseas processor today. **Placed on the roadmap (2026-12-03)**; promote it before go-live if the answer is yes.
 
 ## 5. Standing assurance items (Phase 3, unchanged but restated)
 
@@ -97,7 +136,7 @@ Test suite 294 passing; CI green throughout. **Remaining work before go-live is 
 | At first staging deployment | 5 Entra round-trip verification *(2 done 2026-07-17)* |
 | During pilot (as evidence arrives) | 8–14 |
 | Before go-live | Phase 3 items (§5) · 15 notifications *(33 unlabelled dropdowns done 2026-11-04)* |
-| Post go-live / roadmap | 16–24, 28–32 *(26, 27 done 2026-07-30)* |
+| Post go-live / roadmap | 16–24, 28–32, 34 *(26, 27 done 2026-07-30)* |
 
 ---
 
